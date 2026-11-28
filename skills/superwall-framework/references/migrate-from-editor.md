@@ -122,13 +122,16 @@ signatures before writing them.
    pages, `aria-label`s included; Liquid product variables become `t()`
    interpolations guarded on the value. Assets are downloaded into
    `assets/` and referenced relatively; fonts are subset.
-5. **Compare in the studio.** `superwall dev`, open the paywall, and pick
-   **Compare › Original**. The right pane is the dashboard paywall served
+5. **Compare in the studio.** Start `superwall dev`, keep it running, and
+   open `http://localhost:6100/paywall/<name>?compare=origin` (the port it
+   printed, `<name>` the folder in `paywalls/`) — the paywall with
+   **Compare › Original** already picked; give the user that URL too. The right pane is the dashboard paywall served
    as it is today, view-only: it does not follow the studio's theme,
    locale or device variables, so it shows the editor's example prices in
    light mode. Walk every page on an island phone, iPhone SE, a Pixel and
-   an iPad, both schemes on your side, and fix what differs. Then ask the
-   user to review it the same way; that review is the gate.
+   an iPad, both schemes on your side, and fix what differs; each save
+   reloads in place and keeps the page. Then ask the user to review it the
+   same way at that URL; that review is the gate.
 6. **Push, never promote.** `superwall push` creates a **new** dashboard
    paywall bound in `superwall.lock`; the original keeps serving. Tell the
    user how to switch: point the campaign's variant at the new paywall,
