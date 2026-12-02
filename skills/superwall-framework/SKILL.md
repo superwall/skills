@@ -45,9 +45,9 @@ superwall/paywalls/<id>/
 `definePaywall`, `app/`, `components/`, `messages/`) and is discovered,
 previewed, pushed and promoted the same way; only the directory differs. Put
 an onboarding, quiz or web2app funnel there so the project reads as paywalls
-and funnels; anything else goes in `paywalls/`. Commands that take ids
-(`--id`, `push <id>`) take either kind, and `superwall.lock` keeps a funnel's
-bindings under `funnels` instead of `paywalls`.
+and funnels; anything else goes in `paywalls/`. `--id <id>` on
+`push` and `promote` takes either kind, and `superwall.lock` keeps a
+funnel's bindings under `funnels` instead of `paywalls`.
 
 Entry points: `superwall` (SuperwallProvider — mounted for you),
 `superwall/config`, `superwall/hooks`, `superwall/navigation`,
