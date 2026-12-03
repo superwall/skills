@@ -452,7 +452,9 @@ built from — and `-m "why"` records the reason there.
   `GoogleService-Info.plist`), and gitignored files. A source tree over
   250 MB stops the push before any version exists, naming the largest
   files.
-- **Git is required.** Without it nothing is created.
+- **Git 2.9 or newer is required.** Without it nothing is created:
+  `push`, `publish` and `pull` stop before they sync any source and name
+  the git on PATH and its version.
 
 If any import reaches outside the project directory, the push warns and
 the dashboard disables remote editing for that paywall (docs:
