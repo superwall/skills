@@ -59,8 +59,9 @@ Safe areas belong to the host. In a Superwall surface the framework pads the
 whole screen by the device's safe area and you write ordinary padding (never
 `env()`, never `position: fixed`). In a plain web view, `viewport-fit=cover`
 and `env(safe-area-inset-*)` on the chrome do the same job. Either way,
-chrome sits at inset *plus* spacing, never at the inset: the floor is a
-minimum and the real phone's bar is often taller.
+chrome sits at inset *plus* spacing, never at the inset: a preview's floor
+only stands in for the real inset, and the real phone's bar can be taller
+or shorter.
 
 ## Platform conventions
 
