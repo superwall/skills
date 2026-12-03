@@ -9,12 +9,13 @@ teleport needs.
 ## Checklist
 
 - [ ] 1. Prerequisites hold (SDK, web paywall domain, Stripe, app links)
-- [ ] 2. Products: Stripe products for the web, a store product for each fallback
-- [ ] 3. `config.ts`: `teleport.route`, `fallbacks`, direct Apple Pay with prepaid cards blocked
-- [ ] 4. The Apple Pay gate on the push that reaches `teleport.route`
-- [ ] 5. The teleport route sells Stripe on the web and the store in the app
-- [ ] 6. Prepaid cards blocked in Stripe Radar too
-- [ ] 7. Pushed, verified on an iPhone, attached to a campaign
+- [ ] 2. Apple Pay domain registered in Stripe, test and live, confirmed by the human
+- [ ] 3. Products: Stripe products for the web, a store product for each fallback
+- [ ] 4. `config.ts`: `teleport.route`, `fallbacks`, direct Apple Pay with prepaid cards blocked
+- [ ] 5. The Apple Pay gate on the push that reaches `teleport.route`
+- [ ] 6. The teleport route sells Stripe on the web and the store in the app
+- [ ] 7. Prepaid cards blocked in Stripe Radar too
+- [ ] 8. Pushed, verified on an iPhone, attached to a campaign
 
 ## 1. Prerequisites
 
@@ -30,7 +31,33 @@ teleport needs.
   URL scheme, or both. The framework picks the link; `no_app` from
   `returnToApp()` means neither is set.
 
-## 2. Products
+## 2. Apple Pay domain in Stripe
+
+Apple Pay only appears on a domain registered on the user's Stripe account.
+The teleport page opens on the web paywall domain, `<subdomain>.superwall.app`
+(the web paywall domain set on the app in the Superwall dashboard).
+Superwall registers it when Stripe keys are saved, but older connections and
+domains added later can be missing, and Superwall can't report the status
+reliably. Never assume it is there.
+
+Ask the user to open the Stripe dashboard → Settings → Payment method
+domains, once in test mode and once in live mode, and confirm
+`<subdomain>.superwall.app` is listed and enabled (Apple Pay on). When it
+isn't, they add it there. That is a person's step: wait for their answer,
+and list it in the hand-over even when they confirmed it.
+
+An unregistered domain fails silently: no error in Superwall, the app or
+the console, and Apple Pay simply never shows. With direct Apple Pay the
+tap opens the card sheet instead of Apple's; on the card sheet the Apple
+Pay button is missing. This holds with Managed Payments too.
+
+Verify: on the iPhone in step 8, `useApplePay("monthly").product` on the
+teleport page reads `ready`. `unavailable` with `stripe_declined` while
+`useApplePay().available` is `true` (a card is in Wallet) means the domain
+is not registered for that mode; the only other cause then is Safari's
+Apple Pay check turned off in the iPhone's Settings.
+
+## 3. Products
 
 Stripe products (`{environment}:{priceId}:{offer}`, such as
 `live:price_123:7days-free`) are what the web page sells. Give each one a
@@ -38,7 +65,7 @@ store product to fall back to in the app. Never hardcode a price: the stores
 price them at runtime. Create what's missing with `superwall products
 create` (the `superwall-framework` skill's `references/cli.md`); list first.
 
-## 3. `config.ts`
+## 4. `config.ts`
 
 ```ts
 import { definePaywall } from "superwall/config";
@@ -63,19 +90,22 @@ export default definePaywall({
   (Stripe's embedded checkout) makes every shopper start from a card form.
   A teleport page left without `checkout` uses `"applePay"` too, but write
   it so `prepaidCards` has a place.
-- **Stripe Managed Payments:** direct Apple Pay is not available with it.
-  A Managed Payments checkout session comes back as Stripe's embedded
+- **Stripe Managed Payments:** it rules out *direct* Apple Pay, not Apple
+  Pay. A Managed Payments checkout session comes back as Stripe's embedded
   checkout, so `useApplePay(product).product` reads `session_unsupported`
-  and the tap opens the card sheet. Ask the user whether their Stripe
-  account uses Managed Payments; when it does, recommend direct Apple Pay
-  and let them choose `checkout: { mode: "applePay", managedPayments:
-  false, prepaidCards: "block" }` for this paywall (Stripe stops acting as
-  merchant of record on it). Their call, not yours.
+  and the tap opens Stripe's card sheet, which still has an Apple Pay
+  button (given the domain in step 2). The shopper pays with Apple Pay
+  after one more tap. Never tell the user Managed Payments means no Apple
+  Pay. Ask whether their Stripe account uses Managed Payments; when it
+  does, recommend direct Apple Pay and let them choose `checkout: { mode:
+  "applePay", managedPayments: false, prepaidCards: "block" }` for this
+  paywall (Stripe stops acting as merchant of record on it). Their call,
+  not yours.
 - Leave `completion` (`"confirmation"`) and `introductoryOfferEligibility`
   (`"automatic"`) at their defaults unless the user is testing them
   ([experiments.md](experiments.md)).
 
-## 4. The Apple Pay gate
+## 5. The Apple Pay gate
 
 The push that reaches `teleport.route` decides whether the shopper goes to
 the web:
@@ -95,9 +125,9 @@ is asked again. A tap that must wait for the answer uses
 
 Verify: in the studio (Chrome) `useApplePay()` reads `false,
 unsupported_browser`, so the push stays in the app. That is expected; the
-teleport itself only runs on an iPhone (step 7).
+teleport itself only runs on an iPhone (step 8).
 
-## 5. The teleport route
+## 6. The teleport route
 
 The route runs in two places: on the web page after a teleport, and in the
 app for shoppers without Apple Pay. Branch on `useDevice().host`:
@@ -113,7 +143,7 @@ Keep the first render of the route to what the pre-render knows (locale,
 products and prices, trial, `productReference`); the `superwall-framework`
 skill's teleport rule lists the details.
 
-## 6. Prepaid cards in Stripe
+## 7. Prepaid cards in Stripe
 
 `prepaidCards: "block"` refuses prepaid cards on Stripe's card sheet and
 hosted checkout. An Apple Pay payment can't be filtered by card type from
@@ -121,7 +151,7 @@ the paywall, so also ask the user to add a rule in the Stripe dashboard
 (Radar → Rules): `Block if :card_funding: = 'prepaid'`, and to check it
 in test mode. That is a person's step; list it in the hand-over.
 
-## 7. Push, verify, attach
+## 8. Push, verify, attach
 
 1. `superwall push`, then fix every pre-render warning it prints for the
    teleport route (the page would render in the browser instead).
@@ -132,8 +162,9 @@ in test mode. That is a person's step; list it in the hand-over.
 3. On an iPhone or simulator with an empty Wallet, the same tap opens
    `plan` in the app with the store product.
 4. On the web page, the pay button opens Apple's sheet straight away, not
-   a card form. A card form means `"sheet"` mode or Managed Payments
-   (step 3).
+   a card form. A card form means `"sheet"` mode, Managed Payments
+   (step 4) or an unregistered domain (step 2); a card form with no Apple
+   Pay button in it is always the domain.
 5. In the browser, cancel the payment and use Continue In-App Instead on
    the teleport screen: the store sheet opens for the fallback.
 6. `superwall promote` (or `publish`), then attach the paywall to its
@@ -143,6 +174,12 @@ in test mode. That is a person's step; list it in the hand-over.
 
 ## Pitfalls
 
+- Apple Pay silently missing on the web page: the web paywall domain is not
+  registered under Stripe's Payment method domains for that mode (step 2).
+  Check it with the user before changing any code.
+- Reading "not available with Managed Payments" as "no Apple Pay": only
+  Apple's direct sheet is unavailable; Stripe's sheet still offers Apple
+  Pay.
 - Teleporting a route other than `teleport.route` with
   `router.push(route, { teleport: true })`: it opens cold. Make it the
   route, or call `useTeleport().prefetch(route)` when it must stay
