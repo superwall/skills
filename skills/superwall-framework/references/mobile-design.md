@@ -121,7 +121,7 @@ their precedence, the floor table, and the debugging order:
    studio previews with a floor per class of device, while a real phone
    uses its own `env()` inset, which can be taller or shorter (an iPhone
    16 Pro's bar is 62px against the island floor of 59; an iPhone 17e's
-   is 47px against it), so the 4–16px of ordinary spacing above the
+   is 47px against the notch floor of 44), so the 4–16px of ordinary spacing above the
    first element is what absorbs the difference on the real phone.
 3. **Sides are real.** Rotate an island phone and the cutout takes 59px of
    one side; the framework pads the root's sides for it. Don't undo that

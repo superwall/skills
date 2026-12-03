@@ -156,9 +156,9 @@ The safe area is the host's `env()` wherever it reports one — an iPhone
 reports the exact value for the phone in hand — and the floor wherever it
 reports nothing: the studio, Android WebView (no `env()` for system
 bars), and the odd webview. The floor is a fallback, not a minimum: where
-`env()` reports an inset, that value is used as is, even when it is
-smaller than the floor (an iPhone 17e reports 47px at the top and gets
-47px, whatever floor its model guess gives). To correct a real device's
+`env()` reports an inset, that value is used as is, whether it is above
+or below the floor (an iPhone 17e, a notch phone, reports 47px at the top
+against the 44px notch floor and gets 47px). To correct a real device's
 inset, set `--sw-safe-area-inset-*` on `:root`; a `--sw-safe-area-floor-*`
 override only changes previews and Android. The floors per class, keyed
 on the attributes the framework stamps on `<html>`:
