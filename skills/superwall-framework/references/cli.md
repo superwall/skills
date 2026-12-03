@@ -590,6 +590,8 @@ than listing none.
 | `This project has no app for "…"` | `--platform` takes a platform bound in `superwall.lock` (or that app's id); the message lists them |
 | `paywall x has never been pushed` (promote) | Push first |
 | `superwall publish requires git` | Install git — the source snapshot is part of every publish |
+| `Source sync needs git 2.9 or newer; found git X at <path>` | The git PATH resolves is too old. Install a newer git or put one first on PATH (e.g. `/usr/bin/git`), then run the command again; never work around it |
+| `the source repo refused its token, or the token never reached git (git X at <path>)` | Check which git PATH resolves and its version (`which git`, `git --version`), retry once, then report it with the git the message names |
 | `… version N has no source yet` (promote) | Run `superwall push` to finish that version's source, then promote |
 | `Unknown command: pull` | The project's own `superwall` is older than 2.3.0 and is the CLI that runs (`superwall --version`). Run the update command it prints on stderr, e.g. `cd superwall && npm i superwall@latest`, then pull again ([above](#superwall-pull)) |
 | `Someone else published changes to …` | Run `superwall pull`, then publish again; `--overwrite-source` (this paywall only) only on the user's say-so |
