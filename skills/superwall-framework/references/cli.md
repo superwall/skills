@@ -127,6 +127,31 @@ Hosts the studio for the project (or several:
 and product types are always current. `--port/-p` (default 6100, moves to
 the next free port), `--host` (default `0.0.0.0`).
 
+It is the preview for the whole time a paywall is being worked on: start
+it before the first edit, keep it running in the background, and hand the
+user the paywall's page rather than the overview:
+
+```
+http://localhost:6100/paywall/<name>             # <name>: the folder in paywalls/, its key in superwall.lock
+http://localhost:6100/<project>/paywall/<name>   # when it serves several projects
+http://localhost:6100/paywall/<name>?compare=origin   # beside the original, after a migrate
+```
+
+Use the port it printed if 6100 was taken. Saving a file reloads the
+preview in place and keeps the page the user walked to, so a change on the
+fourth page of an onboarding shows on the fourth page without tapping
+through again. There is no URL for a specific route; the user walks there
+once and the studio holds it.
+
+| | Local studio (`superwall dev`) | Dashboard studio (`…/paywalls/{paywallId}/studio`) |
+|---|---|---|
+| Shows | the files on disk, every save | the pushed versions and the published one |
+| After a change | reloads live, stays on the page | a newer push shows only after a reload |
+| For | the user and you, while iterating | teammates, review of what was pushed, what ships |
+| Needs | the project on this machine | a push |
+
+So never push just to show a change; push to save a version or share it.
+
 It prints a **Device** URL and QR beside the studio one, for opening the
 paywalls on a phone on the same wifi. If the app's App Transport Security
 would block a plain-`http` dev server it offers to add the two `Info.plist`
@@ -481,7 +506,8 @@ pushed-but-not-live, so nothing ships half-forgotten.
 ## The studio link after shipping
 
 None of `push`, `promote` or `publish` prints a dashboard link, so end each
-with the paywall's studio link yourself:
+with the paywall's studio link yourself (and, while work continues, keep
+pointing at the local studio for the next change):
 
 ```
 https://app.superwall.com/{orgId}/{applicationId}/paywalls/{paywallId}/studio

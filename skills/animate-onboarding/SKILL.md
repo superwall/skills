@@ -452,8 +452,11 @@ opens).
    colour frame covers the whole page), and each copy is removed when its own
    transform ends, not when the entrances do. Then `performance.md`. Then test
    on a real iPhone.
-6. **Run it for the user.** `superwall dev`, then the studio's **Preview**
-   button for a QR code that opens the flow on their phone; a production
+6. **Run it for the user.** Start `superwall dev`, keep it running, and
+   give them `http://localhost:6100/paywall/<name>` (the port it printed):
+   every save reloads there on the page they were on, so they watch each
+   round of tuning on the page it touches. The studio's **Preview** button
+   gives a QR code that opens the flow on their phone; a production
    build (`superwall push`, then the studio's pushed version) is what to judge
    smoothness on. Don't claim it feels right without the user's eyes on it.
 7. **Iterate on feel, one change per round, with numbers.** Compute a table
