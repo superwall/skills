@@ -182,9 +182,10 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    pass `replacement: { mode }` to `purchase()` so the new plan replaces the
    user's active Play subscription instead of adding a second one:
    `purchase("annual", { replacement: { mode: "charge_prorated" } })`.
-   `mode` is `"default"` (Play Console's replacement mode), `"charge_prorated"`
-   (switch now, charge the prorated difference; Play allows it only for
-   upgrades) or `"charge_full_price"` (switch now, charge the full new price).
+   `mode` is `"default"` (leaves the charge to the Android SDK),
+   `"charge_prorated"` (charges the prorated difference now; Play allows it
+   only for upgrades) or `"charge_full_price"` (charges the new plan's full
+   price now).
    Without it the purchase is a normal one. Only Android SDK 2.9.0+ with
    Superwall's own purchase controller reads it (superwall newer than 2.7.2),
    and only when the user holds a subscription sharing an entitlement with the
