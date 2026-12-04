@@ -1,6 +1,6 @@
 ---
 name: teleport
-description: Set up an app-to-web flow or experiment with the superwall framework's teleport — the shopper starts on a paywall or onboarding in the iOS app and finishes on the web, paying with Apple Pay through Stripe, and the app is credited on its own. Covers the recommended setup (`teleport.route` in config.ts, the Apple Pay gate with `useApplePay().available` and `router.push(route, { teleport:false })`, `teleport.fallbacks`, blocking prepaid cards), what buying a Stripe product inside the app does, direct Apple Pay checkout (not with Stripe Managed Payments), A/B testing teleport by paywall in a campaign, and a catalogue of setups and experiments (web pricing, discounts, failure rescue, abandonment offers, custom teleport screens, trial eligibility, `completion`, attribution). Use when the user asks to "set up app to web", "app-to-web experiment", "teleport", "send users to web checkout from the app", "sell on the web from iOS", "Stripe / Apple Pay from the app", or to test web checkout against the App Store. Needs the superwall-framework skill for everything else about the paywall.
+description: Set up an app-to-web flow or experiment with the superwall framework's teleport — the shopper starts on a paywall or onboarding in the iOS app and finishes on the web, paying with Apple Pay through Stripe, and the app is credited on its own. Covers the recommended setup (`teleport.route` in config.ts, the Apple Pay gate with `useApplePay().available` and `router.push(route, { teleport:false })`, `teleport.fallbacks`, blocking prepaid cards, confirming with the human that the web paywall domain is registered for Apple Pay in Stripe), what buying a Stripe product inside the app does, direct Apple Pay checkout (Managed Payments still offers Apple Pay, in Stripe's sheet), why Apple Pay silently doesn't show, A/B testing teleport by paywall in a campaign, and a catalogue of setups and experiments (web pricing, discounts, failure rescue, abandonment offers, custom teleport screens, trial eligibility, `completion`, attribution). Use when the user asks to "set up app to web", "app-to-web experiment", "teleport", "send users to web checkout from the app", "sell on the web from iOS", "Stripe / Apple Pay from the app", "Apple Pay doesn't show on the web page", or to test web checkout against the App Store. Needs the superwall-framework skill for everything else about the paywall.
 user-invocable: true
 ---
 
@@ -62,17 +62,32 @@ win. Say so when you hand a setup over.
    "applePay", prepaidCards: "block" }`. Direct Apple Pay opens Apple's own
    sheet on the tap, a double click and done; it converts better than
    Stripe's embedded card sheet (`"sheet"`), so never pick `"sheet"` for a
-   teleport paywall. It is **not available with Stripe Managed Payments**: a
-   Managed Payments session can't be paid with Apple Pay directly
-   (`useApplePay(product).product.reason` is `session_unsupported`) and the
-   shopper gets the card sheet instead. When the account uses Managed
-   Payments, tell the user, recommend direct Apple Pay, and let them decide
-   whether to set `managedPayments: false` in `checkout` for this paywall
-   (they give up Stripe acting as merchant of record on it). Prepaid cards
-   are how free trials are abused; `prepaidCards` holds on the card sheet,
-   but Apple Pay itself can't be filtered by card type, so also add a Radar
-   rule in the Stripe dashboard (see setup).
-6. **A/B test with separate paywalls, not branches in one.** Each variant is
+   teleport paywall. **Stripe Managed Payments** only rules out the
+   *direct* sheet, never Apple Pay itself: a Managed Payments session can't
+   open Apple's sheet on the tap (`useApplePay(product).product.reason` is
+   `session_unsupported`), so the tap opens Stripe's card sheet, and that
+   sheet still shows an Apple Pay button. Never tell the user Managed
+   Payments means no Apple Pay; it means one more tap. When the account
+   uses Managed Payments, tell the user, recommend direct Apple Pay, and
+   let them decide whether to set `managedPayments: false` in `checkout`
+   for this paywall (they give up Stripe acting as merchant of record on
+   it). Prepaid cards are how free trials are abused; `prepaidCards` holds
+   on the card sheet, but Apple Pay itself can't be filtered by card type,
+   so also add a Radar rule in the Stripe dashboard (see setup).
+6. **Confirm the Apple Pay domain in Stripe with the human, every time.**
+   Apple Pay only shows on a domain registered on the user's Stripe
+   account (Stripe dashboard → Settings → Payment method domains), in test
+   and live mode separately. The teleport page runs on the web paywall
+   domain (`<subdomain>.superwall.app`). Superwall registers it when Stripe
+   keys are saved, but not on every account or for a domain added later,
+   and it can't report the status reliably, so never assume it. An
+   unregistered domain fails silently: no error in Superwall or the
+   console, the Apple Pay button just never appears (direct sheet and card
+   sheet alike). Ask the user to check that the domain is listed and
+   enabled before you call the setup done, and list it as a person's step
+   in the hand-over. When Apple Pay doesn't show on the web page, suspect
+   this first ([references/setup.md](references/setup.md#2-apple-pay-domain-in-stripe)).
+7. **A/B test with separate paywalls, not branches in one.** Each variant is
    its own paywall directory with its own `teleport.route`, attached as its
    own variant in a campaign. A flag inside one paywall that decides which
    route teleports loses the preparation, warm-up and pre-render for every

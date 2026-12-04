@@ -246,6 +246,12 @@ const applePay = useApplePay("webAnnual");
 </button>;
 ```
 
+When it stays `unavailable` with `stripe_declined` on an iPhone that has a
+card in Wallet, the web paywall domain is not registered for Apple Pay in
+Stripe: ask the user to check Payment method domains
+([setup.md](setup.md#2-apple-pay-domain-in-stripe)). Superwall can't report
+that setting reliably, so this reason is the only sign of it.
+
 ## After the payment: `completion`
 
 `teleport.completion` decides what the web page does once paid:

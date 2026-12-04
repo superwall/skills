@@ -273,6 +273,20 @@ Prefer it if installed (`superwall-framework`); otherwise install it:
 npx skills add https://github.com/superwall/skills --skill superwall-framework --global --yes --agent claude-code universal --full-depth
 ```
 
+**Web checkout with Apple Pay (app to web, teleport, web paywalls):**
+Apple Pay only shows on a domain registered on the user's Stripe account
+(Stripe dashboard → Settings → Payment method domains, in test and in live
+mode). The page runs on the app's web paywall domain
+(`<subdomain>.superwall.app`); Superwall registers it when Stripe keys are
+saved, but not on every account, and can't report the status reliably.
+Never assume it: ask the user to confirm the domain is listed and enabled
+before calling the setup done. A missing domain fails silently, with no
+error anywhere, so when Apple Pay doesn't show on a web page, name it
+first. Stripe Managed Payments rules out only *direct* Apple Pay (Apple's
+sheet on the tap); Stripe's card sheet still offers Apple Pay, so never
+say Managed Payments means no Apple Pay. App to web end to end is the
+`teleport` skill.
+
 The framework is in public beta, and the CLI has these commands by default.
 If `superwall create` answers `Unknown command`, the installed CLI is older
 than the framework commands: ask the user to run `superwall upgrade`, then
