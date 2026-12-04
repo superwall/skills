@@ -116,7 +116,7 @@ studio shows it that way:
   No pinned footer with a gradient here — the popup is short enough that
   the CTA is simply the last element.
 - **Fullscreen and push** are the full screen: everything in
-  [mobile-design.md](mobile-design.md) applies as written.
+  [the skill's own rules](../SKILL.md) apply as written.
 
 ## Dynamic type and font scale
 

@@ -13,7 +13,9 @@ and legal changes, web flows. The test is one question: would they want
 to edit this without an app release? If yes, it belongs here, not in
 native code and not in the visual editor. "Paywall" is only the
 dashboard's word for every surface (`definePaywall`, `superwall/paywalls/`),
-not a limit on what you build.
+not a limit on what you build. A multi-page onboarding or web2app flow may
+live in `superwall/funnels/<id>/` instead (below); it is the same surface in
+another directory.
 
 A surface is a mini React app: a required `config.ts` (`definePaywall` —
 the name and, when it sells, product slots) plus an `app/` route tree,
@@ -38,6 +40,14 @@ superwall/paywalls/<id>/
 ├── components/        everything that is not a route
 └── messages/en.ts     strings, discovered by filename
 ```
+
+`superwall/funnels/<id>/` has exactly this shape (`config.ts` with
+`definePaywall`, `app/`, `components/`, `messages/`) and is discovered,
+previewed, pushed and promoted the same way; only the directory differs. Put
+an onboarding, quiz or web2app funnel there so the project reads as paywalls
+and funnels; anything else goes in `paywalls/`. `--id <id>` on
+`push` and `promote` takes either kind, and `superwall.lock` keeps a
+funnel's bindings under `funnels` instead of `paywalls`.
 
 Entry points: `superwall` (SuperwallProvider — mounted for you),
 `superwall/config`, `superwall/hooks`, `superwall/navigation`,
@@ -743,10 +753,13 @@ secrets and customer data.
 
 First make sure it still happens on the latest release, since it may already be
 fixed: compare `superwall --version` and the project's `superwall` dependency
-with `npm view superwall version`. If either is older, run `superwall upgrade`
-and `bun add superwall@latest` (or npm) in the project, then repeat what
+with `npm view superwall version` (`npm view superwall@next version` when the
+project pins a `next` beta). If either is older, update it under the upgrade
+rules near the top of this file: run the update command the CLI prints, keep a
+`next` pin on `@next`, and ask the user before a major. Then repeat what
 failed. Fixed → tell the user which version fixed it and send nothing. Still
-broken → report it with the versions you reproduced it on.
+broken, or the user kept the current major → report it with the versions you
+reproduced it on.
 
 ```bash
 superwall feedback "Ran X; expected Y; got Z. Steps: …" --title "..." --kind bug \

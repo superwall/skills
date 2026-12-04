@@ -359,10 +359,14 @@ Before reporting a bug, make sure it still happens on the latest CLI: it may
 already be fixed.
 
 1. Compare `superwall --version` with `npm view superwall version`.
-2. If the installed version is older, run `superwall upgrade`, then repeat
-   the exact command that failed.
-3. Fixed by the upgrade → tell the user which version fixed it and send
-   nothing. Still broken → report it, with the version you reproduced it on.
+2. If the installed version is older, update it as in "When the CLI prints
+   an upgrade prompt" above: run the command the prompt names (`superwall
+   upgrade`, or the project's bump, keeping a `next` pin on `@next`), and
+   ask the user first when the major differs. Then repeat the exact command
+   that failed.
+3. Fixed by the update → tell the user which version fixed it and send
+   nothing. Still broken, or the user kept the current major → report it,
+   with the version you reproduced it on.
 
 ```bash
 superwall feedback "Ran X; expected Y; got Z. Steps: 1… 2… 3…" \
@@ -378,8 +382,8 @@ superwall feedback "Ran X; expected Y; got Z. Steps: 1… 2… 3…" \
 the request the report joined (`outcome` is `merged` or `created`, with its
 `title`, `report_count` and `organization_count`), or `"outcome": "queued"`
 when it went through the fallback channel. A CLI that refuses `--use-case` is
-older than the flag: run `superwall upgrade`, or put the use case in the
-message.
+older than the flag: update it as in step 2 above (asking first across a
+major), or put the use case in the message.
 
 Without a shell (the MCP, the dashboard agent), the `feedback` tool sends the
 same report, also without asking. It takes the same fields (`use_case` for the

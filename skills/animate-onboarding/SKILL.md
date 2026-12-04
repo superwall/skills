@@ -40,15 +40,17 @@ skill assumes that shape, and the engine below is mapped onto its router:
 Read the `superwall-framework` skill before touching the flow (install it if
 it isn't there: `npx skills add https://github.com/superwall/skills
 --skill superwall-framework --global --yes --agent claude-code universal
---full-depth`); its `references/mobile-design.md` carries the touch, motion
-and type rules this skill builds on. A flow that is not a surface yet (a
+--full-depth`) for the surface mechanics, and the `mobile-design` skill
+(`npx skills add https://github.com/superwall/skills --skill mobile-design
+--global --yes --agent claude-code universal --full-depth`) for the touch,
+motion and type rules this skill builds on. A flow that is not a surface yet (a
 native onboarding, a hand-rolled web funnel) is worth proposing as one first
 (`superwall create`, or `superwall migrate --screen <path>` for a native
 screen); the user decides. Only if they keep their own web runtime does
 `references/web-runtime/` apply, and never on a surface.
 
 The direction comes from Emil Kowalski's design engineering and Apple's
-fluid interfaces (both folded into `mobile-design.md`), the idea that every
+fluid interfaces (both folded into the `mobile-design` skill), the idea that every
 hand-off is tied to the copy of the two pages it joins, and a long round of
 direct feedback on a shipped funnel (Reflective's discovery flow). **The
 direction below is that feedback. It outranks general taste.**
@@ -406,7 +408,7 @@ navigation first settles the previous hand-off instantly, so a fast second tap
 never waits. Motion hints at its destination (it starts moving before it
 opens).
 
-**Craft (`mobile-design.md`, Motion).**
+**Craft (the `mobile-design` skill, Motion).**
 - Curves: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`,
   `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`. Never `ease-in` on UI.
 - Exits quicker than entries: exits 120–380ms, entries 240–720ms; A → B
@@ -417,9 +419,10 @@ opens).
 - Only `transform` and `opacity` move, with two sanctioned exceptions on a
   single element at a time: the morph's `clip-path` and its 5px blur.
 - Reduced motion: opacity only, nothing moves.
-- Self-check against the never-ship list in `mobile-design.md` (`transition:
-  all`, `scale(0)`, `ease-in`, width/height animation, ungated hover, no
-  reduced motion, everything entering at once).
+- Self-check against the Motion line of the `mobile-design` skill's pre-ship
+  audit (no `transition: all`, `scale(0)` or `ease-in`; only `transform` and
+  `opacity` move; hover gated; a reduced-motion variant), and never let
+  everything enter at once.
 
 ## Workflow
 
