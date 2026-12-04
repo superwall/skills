@@ -234,10 +234,11 @@ than 2.6.1 (add `--yes` outside a terminal); on 2.6.1 and older it fails with a
 ## App Store Connect
 
 Superwall proxies the App Store Connect API with a signed request - no `.p8`
-file or JWT to manage locally. It uses the key the organization has for the
-Apple team. Connecting keys, Apple's server notifications and the revenue
-provider are in the [Apple setup reference](apple-setup.md). Do not request,
-inspect, or upload private key files or secrets as an agent.
+file or JWT to manage locally. It signs with the Apple team's default
+organization key, or the key `--key <key id>` names. Connecting keys, Apple's
+server notifications and the revenue provider are in the
+[Apple setup reference](apple-setup.md). Do not request, inspect, or upload
+private key files or secrets as an agent.
 
 ```bash
 superwall apps get <app> --json                           # bundle ID, Apple keys, notification URL, SDK reports, revenue provider
@@ -245,6 +246,18 @@ superwall asc keys import --app <app> --json              # reuse a key the orga
 superwall asc keys promote --app <app> --json             # let the proxy use the app's saved API key
 superwall asc notification-url check --app <app> --json   # what Apple has, and whose it is
 ```
+
+The organization's own keys, several per Apple team allowed:
+
+```bash
+superwall asc keys list --json                              # each org key: team, key id, which is default
+superwall asc keys delete <team id> --key-id <key id> --json  # remove one key; without --key-id the default goes
+```
+
+No command sets the default: delete the current default, or pass `--key <key
+id>` on each call. `asc keys update --replace <old key id>` replaces one key
+(a person runs it: it reads a `.p8`). See [several keys for one Apple
+team](asc.md#several-keys-for-one-apple-team).
 
 An app's own keys are managed with `asc keys`; `superwall apps get <app>` shows
 which it has:
@@ -282,7 +295,14 @@ superwall asc post /v1/... -d key=value -d count:=3 --json
 
 # Multiple connected teams
 superwall asc apps --team <teamId> --json
+
+# Several keys for one team: sign with a specific key (MCP tools: input `key`)
+superwall asc apps --key <key id> --json
 ```
+
+`--team` picks a team; `--key` picks the key and finds its team. A key the
+organization (or the given `--team`) doesn't hold is refused before anything
+is sent.
 
 ### Request schema & docs — do this before every write
 
