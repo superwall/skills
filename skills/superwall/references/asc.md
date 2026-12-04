@@ -8,7 +8,8 @@ and manage subscriptions, IAPs, prices, and offers directly.
 
 ## Docs access — do this before every write
 
-Never guess a request body. Before any `asc post` / `asc patch`, look up the
+Never guess a request body. Before any `asc post` / `asc patch` / `asc delete`
+with `-d`, look up the
 exact schema:
 
 ```bash
@@ -39,6 +40,24 @@ superwall asc post /v1/subscriptions \
 ```
 
 An already-enveloped body (`-d data[type]=…`) is passed through untouched.
+
+### Relationship endpoints
+
+On a `/relationships/<name>` path, pass the related id as `-d id=<id>` (the
+relationship name works too: `-d builds=<id>`). A to-one PATCH sends
+`{data:{type,id}}`; a to-many POST or DELETE sends `{data:[{type,id},…]}`,
+with `-d id=` repeated for several ids.
+
+```bash
+superwall asc patch /v1/appStoreVersions/<id>/relationships/build -d id=<build id>
+superwall asc post /v1/betaGroups/<id>/relationships/builds -d id=<build id> -d id=<build id>
+superwall asc delete /v1/betaGroups/<id>/relationships/builds -d id=<build id>
+superwall asc patch /v1/appStoreVersions/<id>/relationships/build -d 'data:=null'   # clear a to-one
+```
+
+A `-d` key the operation does not define is refused before it reaches Apple,
+unless `--force`. `superwall asc docs <relationships path> <verb>` shows the
+`Body → data: …` shape.
 
 ## Recipe: a subscription ready for review
 
