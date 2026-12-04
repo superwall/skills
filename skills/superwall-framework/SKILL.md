@@ -178,6 +178,17 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `purchase()` and `prefetch()` take `prepaidCards` to override it for one
    product, and a teleport carries the rule to the web page. Apple Pay can't
    filter card types, so in `applePay` mode only the sheet fallback enforces it.
+   On an upgrade or downgrade paywall for existing Google Play subscribers,
+   pass `replacement: { mode }` to `purchase()` so the new plan replaces the
+   user's active Play subscription instead of adding a second one:
+   `purchase("annual", { replacement: { mode: "charge_prorated" } })`.
+   `mode` is `"default"` (Play Console's replacement mode), `"charge_prorated"`
+   (switch now, charge the prorated difference; Play allows it only for
+   upgrades) or `"charge_full_price"` (switch now, charge the full new price).
+   Without it the purchase is a normal one. Only Android SDK 2.9.0+ with
+   Superwall's own purchase controller reads it (superwall newer than 2.7.2),
+   and only when the user holds a subscription sharing an entitlement with the
+   product; iOS, older Android SDKs and web purchases ignore it.
    The shape every buy button has, all three outcomes handled:
 
    ```tsx
