@@ -170,7 +170,8 @@ variables as theme tokens.
   a little bottom margin rather than a page padding that guesses the
   footer's height.
 - Let the page itself scroll. Don't invent nested scroll areas — the
-  platform (and `scrollEnabled` in config) owns scroll behavior, and a
+  platform (and `scrollEnabled` in config, which can differ per platform)
+  owns scroll behavior, and a
   nested scroller breaks the rubber-band and the SDK's scroll control.
   The scroll container is the page's route, not the window.
 - A short page still lays out the same way: the pinned chrome is pinned

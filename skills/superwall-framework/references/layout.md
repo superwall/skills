@@ -46,7 +46,9 @@ Six consequences, each the answer to a common bug:
    (`el.closest("[data-sw-route]")`) or use `scrollIntoView`. Each page
    keeps its own scroll position when covered. `scrollEnabled: false` in
    config is applied by the platform stylesheet; do not fake it with
-   `overflow: hidden` on `html`/`body`.
+   `overflow: hidden` on `html`/`body`. On Android it also blocks scroll
+   areas inside the page, so a paywall on iOS and Android sets
+   `scrollEnabled: { ios: false, android: true }`.
 3. **Insets are applied once, and pages scroll under them.** The root is
    padded by the insets and the page stack reaches back out under them,
    so each page's scroll container runs edge to edge and carries the

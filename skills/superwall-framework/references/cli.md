@@ -413,6 +413,18 @@ these in the dashboard; edit the config and push. Omitted keys reset to the
 defaults (fullscreen, non-gated, cached, scrolling, no controller) on the
 next promote.
 
+Every setting except `products`, `checkout`, `localization` and `teleport`
+takes one value or one value per platform, shaped like a product slot:
+`scrollEnabled: { ios: false, android: true }`,
+`presentation: { android: { style: "modal" } }`. Each platform's build
+resolves it, so one `superwall push` for several platforms stores each
+version with its own settings; a platform the object leaves out gets that
+setting's default. On Android `scrollEnabled: false` also blocks scroll
+areas inside the page, so a paywall on both platforms uses
+`scrollEnabled: { ios: false, android: true }`. Never read `process.argv`
+in `config.ts` to tell platforms apart: the build loads it once for every
+platform.
+
 ### Source
 
 Every push also saves the `superwall/` source to the app's source repo on
