@@ -450,15 +450,18 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     `teleport` stay one value. A platform the object leaves out gets that
     setting's default, each platform's version is pushed with its own
     value, and on a Mac the `ios` value applies. Under `ios`/`android`,
-    `postPurchase` takes only `"dismiss"` or `"stay"`. Android's
+    `postPurchase` takes only `"dismiss"` or `"stay"`; `web: "redeem"` or
+    `{ redirect }` type-checks only on a paywall whose `platforms` include
+    `"web"` and that declares `checkout`. Android's
     `scrollEnabled: false` also blocks scroll areas inside the page (any
     screen taller than the viewport stops scrolling), so a paywall on both
-    platforms that wants iOS's fixed document writes:
+    platforms that wants iOS's fixed document writes (an iOS and Android
+    paywall, so no `web` key):
 
     ```ts
     scrollEnabled: { ios: false, android: true },
     presentation: { ios: { style: "drawer" }, android: { style: "modal" } },
-    postPurchase: { ios: "stay", web: "redeem" },
+    postPurchase: { ios: "stay", android: "dismiss" },
     ```
 
     Never read `process.argv` (or any build-time flag) in `config.ts` to
