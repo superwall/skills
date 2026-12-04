@@ -113,6 +113,23 @@ right order (holdout to 0 first) and leaves the split half-changed in between.
 `campaigns audiences reorder` sets the order audiences are matched in; pass
 every audience id, first match first.
 
+A dashboard paywall's settings (name, notes, presentation style, products,
+feature gating, metadata, self-hosted url) change with `paywalls update`. To
+change several, round-trip it through a file: the CLI sends only what differs,
+skips read-only fields, and refuses the file if the paywall changed after it
+was fetched (`--force` overwrites). Changing products, presentation or gating
+reaches devices without a publish, so it confirms first (`--yes` outside a
+terminal: get a person's agreement). Its design changes in the editor, or in
+the project for a headless paywall.
+
+```bash
+superwall paywalls update <paywallId> --presentation-style modal --json
+superwall paywalls get <paywallId> --json > paywall.json   # edit, then:
+superwall paywalls update --file paywall.json --dry-run --json
+superwall paywalls update --file paywall.json --json
+superwall paywalls publish <paywallId> --json             # its latest saved draft
+```
+
 There is no `projects` command: `apps list` nests apps under their projects,
 and `--project <id>` only narrows `--app`.
 
