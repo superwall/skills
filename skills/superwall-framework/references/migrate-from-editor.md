@@ -64,7 +64,7 @@ is whichever slot the selection state points at.
 
 | Editor action (`"type"` in the store) | Framework |
 | --- | --- |
-| `purchase` (`by-index` / `by-selected`) | `usePurchase().purchase(reference)`; `by-selected` reads your selection state. `onPurchase` follow-ups become code after `await purchase()` resolves `completed` |
+| `purchase` (`by-index` / `by-selected`) | `usePurchase().purchase(reference)`; `by-selected` reads your selection state. `onPurchase` follow-ups become code after `await purchase()` resolves `completed`. A Purchase action set to replace the user's Google Play subscription becomes `purchase(reference, { replacement: { mode } })` with the same mode (`"default"`, `"charge_prorated"` or `"charge_full_price"`) |
 | `restore` | `useActions().restore()` |
 | `close` | `useActions().close()` |
 | `open-url` | `useActions().openUrl(url)` |
