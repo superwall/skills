@@ -105,7 +105,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Task | Page(s) |
 | --- | --- |
 | Project layout, superwall.lock (apps per platform + bindings), superwall.d.ts, portability, .env | `project-structure` |
-| `definePaywall` options — products, platforms, presentation style/gating/cache (all paywall settings live here; there is no dashboard editor for a headless paywall), `postPurchase`, `introductoryOfferEligibility`, trial reminders, `allowedHosts` | `config` |
+| `definePaywall` options — products, platforms, presentation style/gating/cache (all paywall settings live here; there is no dashboard editor for a headless paywall), per-platform values (`scrollEnabled: { ios: false, android: true }`), `postPurchase`, `introductoryOfferEligibility`, trial reminders, `allowedHosts` | `config` |
 | Calling any backend of your own from a surface (`fetch` to a customer API, lead capture, custom analytics) — **requires `allowedHosts`**, or the browser refuses the request before it is sent | `config`, `troubleshooting` |
 | Insets (`insets` in config, the safe-area floors per device and presentation, `--sw-safe-area-inset-*` for fixed chrome, the `data-sw-*` attributes), the `dark` class, `--sw-background`, fonts, the platform stylesheet | `styling` |
 | Any hook — signatures, semantics | `hooks` |
@@ -441,7 +441,29 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     a slot picks its plan with `billingPlan: "monthly" | "upFront"` —
     `{ productId: "pro_annual", billingPlan: "upFront" }` or
     `{ ios: "pro_annual", android: "pro_annual_play", billingPlan: "upFront" }`
-    (iOS only; details in [references/cli.md](references/cli.md)). UI one platform must never show
+    (iOS only; details in [references/cli.md](references/cli.md)). Every
+    other setting takes one value or one value per platform, shaped like a
+    product slot — `presentation`, `background`, `insets`, `featureGating`,
+    `gameControllerEnabled`, `scrollEnabled`, `onDeviceCacheEnabled`,
+    `introductoryOfferEligibility`, `postPurchase`, `notifications`,
+    `allowedHosts`; only `products`, `checkout`, `localization` and
+    `teleport` stay one value. A platform the object leaves out gets that
+    setting's default, each platform's version is pushed with its own
+    value, and on a Mac the `ios` value applies. Under `ios`/`android`,
+    `postPurchase` takes only `"dismiss"` or `"stay"`. Android's
+    `scrollEnabled: false` also blocks scroll areas inside the page (any
+    screen taller than the viewport stops scrolling), so a paywall on both
+    platforms that wants iOS's fixed document writes:
+
+    ```ts
+    scrollEnabled: { ios: false, android: true },
+    presentation: { ios: { style: "drawer" }, android: { style: "modal" } },
+    postPurchase: { ios: "stay", web: "redeem" },
+    ```
+
+    Never read `process.argv` (or any build-time flag) in `config.ts` to
+    vary a setting by platform: the build loads `config.ts` once for every
+    platform and also bundles it into the page. UI one platform must never show
     (restore, sign-out, an App Store exit offer) branches on
     `useDevice().hostPlatform` — `"ios" | "android" | "web" | undefined`,
     normalized and known from the first render — never on the raw
