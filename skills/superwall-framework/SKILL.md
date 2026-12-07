@@ -498,7 +498,12 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     [references/layout.md](references/layout.md).
     The route opens on the web with every `useQueryState` value carried
     along, and the app is credited when the shopper pays. Keep answers the
-    web half needs in `useQueryState`, not component state. The
+    web half needs in `useQueryState`, not component state. The page's
+    `useUser()` gets the app's email and its top-level string, number and
+    boolean user attributes shortly after load, never in the first frame,
+    filling only keys the page left empty, with nothing private in the
+    link; read them reactively, never once on mount (the `teleport` skill,
+    "Ask for the email in the app"). The
     `teleport.route` page is pre-rendered at `superwall push` per locale,
     Stripe product (plus none) and trial, and the browser paints it before
     any JS runs, so its first render draws only from the locale, the
@@ -585,6 +590,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     `customer_email` (shown, not editable) and re-warms the prefetched
     session. Page state alone never reaches checkout. Same for a
     `stripe_customer_id`. Fetch `web-checkout` → "The shopper's email".
+    On a teleported page the app's email lands in `useUser().email` shortly
+    after load, so key an email field on it
+    (`<LinkAuthenticationElement key={email ?? ""} />`).
 15. **Build the design reference 1:1.** Add nothing it doesn't show;
     effects (shadows, gradients) are design decisions, not defaults.
 16. **The paywall is inset by default; never write `env()` and never

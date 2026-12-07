@@ -211,6 +211,15 @@ teleported page `useDevice().hostPlatform` still reports the app's platform
 CSS reads say `web`. Key styles on `data-sw-platform`; key behaviour (copy,
 which store, whether to show a step) on `hostPlatform` and `host`.
 
+**`useUser()` fills in after load on a teleported page.** It gets the
+app's email and every top-level string, number or boolean user attribute
+set when the teleport started, shortly after the page loads and never in
+its first frame, so the pre-rendered first paint has none of them. They
+fill only keys the page left empty (missing, `null` or `""`), and nothing
+private is in the link. Attributes other than the email arrive only when
+the page opens from its signed link, the normal path. Read them
+reactively, and don't branch the first render's layout on them.
+
 **No padding in the browser at all.** Zero the insets for every web host,
 a teleported page included, and leave the in-app safe area as it is:
 
