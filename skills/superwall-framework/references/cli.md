@@ -568,6 +568,41 @@ stage between the chosen one and the local build. It needs a login and a
 bound paywall; when the versions can't be read, the menu says why rather
 than listing none.
 
+## esbuild couldn't start
+
+`superwall dev`, `build`, `push`, `promote` and `pull` load the
+project's framework through tsx, which runs every `.ts` file through the
+esbuild binary. When that binary can't start, the command stops before
+doing anything: nothing was built, pushed, promoted or pulled. CLI 2.8.0
+prints only esbuild's own line, `The service was stopped` (often
+`The service was stopped: write EPIPE`); newer CLIs print:
+
+```
+The TypeScript loader (esbuild, run through tsx) couldn't start, so the superwall framework didn't load: The service was stopped: write EPIPE
+<cause>
+Reinstall the dependencies superwall was loaded from: delete <node_modules> and run the install again in <folder> (`npm install`, `bun install`, …).
+Running inside a sandbox? It must allow running node_modules/@esbuild/<platform>-<arch>/bin/esbuild.
+Node <version>; esbuild <version> at <path>, binary from @esbuild/<platform>-<arch> <version>.
+```
+
+The second line is the cause; act on it:
+
+| Cause line | Fix |
+| --- | --- |
+| `ESBUILD_BINARY_PATH is set, so tsx ran …` | Unset `ESBUILD_BINARY_PATH`, or point it at a working binary of the same version |
+| `esbuild X is installed without its binary package, @esbuild/…` | Reinstall (below) |
+| `esbuild X is installed with @esbuild/… Y: the two must be the same version` | Reinstall (below); this is what an in-place upgrade often leaves |
+| `… both X, so the binary was most likely stopped from running, for example by a sandbox` | In an agent sandbox, ask the user to allow running `node_modules/@esbuild/<platform>-<arch>/bin/esbuild`; otherwise reinstall (below) |
+| `The CLI couldn't find the esbuild the project's tsx loads` | Reinstall (below) |
+
+Reinstall: delete the `node_modules` the error names and run the
+project's own install (`bun install`, `npm install`, `pnpm install`, …)
+in the folder it names. On CLI 2.8.0, which names neither, delete
+`superwall/node_modules` and install inside `superwall/`; when esbuild
+printed a `✘ [ERROR]` line above the message, that line is its reason. Then run the
+command once more. Never retry it unchanged: the same esbuild fails the
+same way every time.
+
 ## Troubleshooting
 
 | Message | Fix |
@@ -576,6 +611,7 @@ than listing none.
 | `…package.json is named "superwall"` | Rename the package — that name shadows the framework |
 | `No superwall framework found` | `bun add superwall` (or npm) inside the project. In a pnpm monorepo the message adds `A pnpm workspace above … skips a project it does not list`: run `pnpm install --ignore-workspace` in `superwall/`, or add `superwall` to `pnpm-workspace.yaml` ([above](#installing-in-a-pnpm-monorepo)) |
 | ``… finished, but superwall is still not installed for superwall/`` | The install exited 0 without installing the framework. Run the named command in `superwall/` and check `superwall/node_modules/superwall` exists ([above](#installing-in-a-pnpm-monorepo)) |
+| `The TypeScript loader (esbuild, run through tsx) couldn't start…` / `The service was stopped: write EPIPE` | esbuild can't start, so nothing was built, pushed or pulled. Act on the cause on the line below it: reinstall the `node_modules` it names (`superwall/node_modules` on CLI 2.8.0), or in a sandbox ask for `node_modules/@esbuild/<platform>-<arch>/bin/esbuild` to be allowed to run. Never retry unchanged ([above](#esbuild-couldnt-start)) |
 | `These N products do not exist on Superwall` | Create them with `superwall products create` (above) — don't just report it — or fix the identifiers in `config.ts` |
 | `Superwall for Agents is in private beta and isn't enabled for this app yet` | Enabled per app on Superwall's side; contact support@superwall.com. Nothing in the CLI can set it |
 | `You can open N projects - pass --app <id\|dashboard link> or --project <id>` | Add `--app <id\|dashboard link>` to the resource command |
