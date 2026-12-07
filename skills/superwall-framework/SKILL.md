@@ -112,7 +112,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Declaring products, reading variables, the three price rules | `products` |
 | `purchase()` outcomes, restore, the two channels | `purchases` |
 | Introductory-offer eligibility forking (`useIntroductoryOffer`), reminder notifications | `trials` |
-| Selling on the web — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments, blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
+| Selling on the web — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
 | Custom store products (external purchase controller, custom-store Stripe products) — declared by identifier, pushed with the dashboard's store; on a hosted web paywall `purchase()` opens the store's checkout itself | `products`, `web-checkout` |
 | Continuing a flow on the web (teleport: `teleport: true` or `{ route, fallbacks, completion, … }`, `router.push(route, { teleport: true })` and `{ teleport: false }` to stay in the app, the Apple Pay gate (`useApplePay().available`), prefetch, the teleport screen, `useTeleport`'s typed status, returning to the app with `returnToApp({ data })` and its `"opened" \| "cancelled" \| "no_app"` result, the page's `failure` and `data` back in the app, `onReturnData`) | `teleport` |
 | Setting up an app-to-web flow or experiment end to end (start in the iOS app, pay on the web with Apple Pay): the recommended setup, the Apple Pay gate, fallbacks, A/B tests by paywall | the `teleport` skill, then `teleport` |
@@ -304,6 +304,34 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    Stripe purchase to the hosted page. Types come from `superwall/hooks`; `examples/apple-pay`
    renders the hook.
 
+   **Apple Pay needs the domain registered in Stripe — confirm it with the
+   human.** Apple Pay only shows on a domain registered on the user's
+   Stripe account (Stripe dashboard → Settings → Payment method domains, in
+   test and in live mode), and a web paywall or teleport page runs on the
+   app's web paywall domain (`<subdomain>.superwall.app`). Superwall
+   registers it when Stripe keys are saved, but older connections and
+   domains added later can be missing, and Superwall can't report the
+   status reliably, so never assume it. Before calling any web checkout
+   with Apple Pay done, ask the user to confirm the domain is listed and
+   enabled in both modes, and list it as a person's step in the hand-over.
+   A missing domain fails silently, with no error in Superwall, the app or
+   the console: direct Apple Pay falls back to the card sheet and the card
+   sheet has no Apple Pay button. When Apple Pay doesn't show, name the
+   domain first; `useApplePay(product).product.reason` reading
+   `stripe_declined` while `useApplePay().available` is `true` confirms it
+   (the only other cause is Safari's Apple Pay check turned off on the
+   device).
+
+   **Managed Payments rules out direct Apple Pay, not Apple Pay.** With
+   Stripe Managed Payments the session is Stripe's embedded checkout, so
+   `useApplePay(product).product.reason` is `session_unsupported` and a
+   `checkout: "applePay"` tap opens Stripe's card sheet instead of Apple's
+   own sheet. That sheet still offers Apple Pay (given the domain above);
+   the shopper only taps once more. Never tell the user Managed Payments
+   means no Apple Pay. `managedPayments: false` in `checkout` brings
+   direct Apple Pay back for a paywall, at the cost of Stripe acting as
+   merchant of record on it: the user's call.
+
    ```tsx
    const { purchase, prefetch } = usePurchase();
    const applePay = useApplePay(reference);
@@ -490,7 +518,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     app when it is `false`: `router.push(route, { teleport: false })`
     pushes even `teleport.route` in the app, or sell the store product. A
     paywall with `teleport` asks Apple as it opens, so the answer is
-    usually there before the first tap. To set up an app-to-web flow or
+    usually there before the first tap. The teleport page needs the web
+    paywall domain registered for Apple Pay in Stripe (above): confirm it
+    with the user, never assume it. To set up an app-to-web flow or
     experiment end to end, use the `teleport` skill.
     In `superwall dev`, a push the studio teleports turns the preview into
     the browser page (`web`, no in-app floors, ending above Safari's
