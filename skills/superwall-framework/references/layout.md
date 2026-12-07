@@ -102,7 +102,7 @@ you just turned off.
 | `--sw-page-inset-*` | the framework (= `--sw-inset-*`); override on `:root` per edge | **How far each page's scroll container reaches back under the insets, and its scroll padding.** Set an edge to `0px` when the layout puts something of its own between the pages and that edge (a footer below them): the pages then stop at it. |
 | `--sw-bleed` / `--sw-page-bleed` | the framework | The four negative insets in `inset:` order. An overlay that must cover the bars writes `position: absolute; inset: var(--sw-bleed)` in a layout, or `var(--sw-page-bleed)` inside a page's positioned wrapper. |
 | `--sw-safe-area-inset-*` | the framework; override on `:root` only to correct it | **The safe area**: `max(env(safe-area-inset-*), floor)`. What chrome over a bleed reads. |
-| `--sw-safe-area-floor-*` | the framework from `data-sw-*`; override on `:root` to teach it a device | The minimum for the host's platform, screen, presentation and orientation. Never shrinks a real `env()`. |
+| `--sw-safe-area-floor-*` | the framework from `data-sw-*`; override on `:root` to teach it a device | The minimum for the host's platform, screen, presentation and orientation. Never shrinks a real `env()`. On an iPhone, landscape means `(orientation: landscape) and (min-width: 500px)`, so a short drawer or modal that is wider than tall keeps its portrait floors. |
 
 Precedence per edge, highest first: config (inline style) → your
 unlayered `:root` rule → the framework's own `:root` defaults (declared before
@@ -163,7 +163,7 @@ the attributes the framework stamps on `<html>`:
 | ios · notch · fullscreen | 44 | 34 | 0 |
 | ios · none (home button) · fullscreen | 20 | 0 | 0 |
 | ios · phone, cutout unknown · fullscreen | 59 | 34 | 0 |
-| ios · island/notch · landscape | 0 | 21 | 59/44 both sides |
+| ios · island/notch · landscape (`(orientation: landscape) and (min-width: 500px)`; a 45% drawer on iPhone 17, 402×393, stays portrait and needs no `insets: { left: "none", right: "none" }`) | 0 | 21 | 59/44 both sides |
 | ios · strip (iPhone Duo) · any | 0 | 0 | 0 — `env()` only, see below |
 | ios · tablet · fullscreen | 24 | 20 | 0 |
 | ios · phone · modal or drawer | 0 (sheet starts below the bar) | 34 (island/notch), 0 (home button) | 0 |
