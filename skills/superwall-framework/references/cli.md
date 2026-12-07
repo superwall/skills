@@ -597,11 +597,13 @@ The second line is the cause; act on it:
 
 Reinstall: delete the `node_modules` the error names and run the
 project's own install (`bun install`, `npm install`, `pnpm install`, …)
-in the folder it names. On CLI 2.8.0, which names neither, delete
+in the folder it names. When it says superwall was loaded from outside
+any `node_modules` (a linked framework), reinstall the project that
+links it. On CLI 2.8.0, which names neither, delete
 `superwall/node_modules` and install inside `superwall/`; when esbuild
-printed a `✘ [ERROR]` line above the message, that line is its reason. Then run the
-command once more. Never retry it unchanged: the same esbuild fails the
-same way every time.
+printed a `✘ [ERROR]` line above the message, that line is its reason.
+Then run the command once more. Never retry it unchanged: the same
+esbuild fails the same way every time.
 
 ## Troubleshooting
 
