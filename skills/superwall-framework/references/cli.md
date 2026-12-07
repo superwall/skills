@@ -269,10 +269,12 @@ is built for every requested one. Each skip prints
 `superwall build --platform ios,android` covers a mixed project — no
 per-platform `--id` lists. It exits 1 (`Nothing to build for …`) when no
 selected paywall ships to any requested platform. A paywall that does ship to
-a platform but has no product id for it still fails the build. Assets over 32 kB are
-referenced from the app's asset host when the paywall is bound for that
-platform in `superwall.lock` — they are uploaded by `push`, so a new large
-asset is missing from a build until the next push — and inlined otherwise.
+a platform but has no product id for it still fails the build.
+
+Assets over 32 kB are referenced from the app's asset host when the paywall
+is bound for that platform in `superwall.lock` — they are uploaded by
+`push`, so a new large asset is missing from a build until the next push —
+and inlined otherwise.
 The hosted studio's chat runs this at the end of every turn for its preview.
 
 ## `superwall push`
