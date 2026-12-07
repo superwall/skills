@@ -281,8 +281,9 @@ const { email } = useUser();
 <LinkAuthenticationElement key={email ?? ""} />;
 ```
 
-Checkout itself always charges with the app's email, even before the page
-shows it.
+The email the teleport stored is no fallback for this form: until it
+reaches `useUser().email`, and on a teleport that has none, the form pays
+only with one of the first three.
 
 With none of these, the form logs a warning once it is ready, and a card
 payment returns `incomplete` with `email_required` and charges nothing. So

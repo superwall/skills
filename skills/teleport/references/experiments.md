@@ -135,8 +135,15 @@ const { email } = useUser();
 </StripeCheckout>;
 ```
 
-A purchase always gets the email the app sent, even before the page
-shows it: checkout takes it from the teleport on the server.
+The email a purchase uses is the page's first, then the teleport's. An
+Elements form (`<StripeCheckout>`) pays with its `email` prop, then what
+the shopper typed into `LinkAuthenticationElement`, then the card's or
+wallet's billing email, then `useUser().email`. With none of them it
+returns `incomplete` with `email_required` and charges nothing, even when
+the teleport stored an email, so key the field as above. A Stripe-hosted
+checkout gets the page's `useUser().email` when its session is created,
+else the email the teleport stored; with neither, Stripe's form asks the
+shopper for one.
 
 ## Promotion codes on the web
 
