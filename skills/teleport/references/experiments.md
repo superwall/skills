@@ -92,10 +92,9 @@ The same works for a user attribute (`useUserAttribute`), a quiz answer in
 
 ## Ask for the email in the app
 
-A `user.email` becomes the Stripe customer's email, and the teleport page
-takes the email the app sent, so asking for it before the teleport saves
-the shopper typing it in the browser and lets the user follow up when a
-web payment never happens:
+A `user.email` becomes the Stripe customer's email, so asking for it
+before the teleport saves the shopper typing it in the browser and lets
+the user follow up when a web payment never happens:
 
 ```tsx
 const applePay = useApplePay();
@@ -106,6 +105,38 @@ const [email, setEmail] = useUserAttribute("email");
   Continue
 </button>;
 ```
+
+What reaches the teleport page's `useUser()`:
+
+- The email, and every top-level user attribute that is a string, number
+  or boolean when the teleport starts, whether the app or the paywall set
+  it. Nested objects, arrays and `null` are left out, and above 64 KiB in
+  total no attributes are sent at all.
+- They arrive shortly after the page loads, never in its first frame.
+- They only fill keys the page has no value for yet (missing, `null` or
+  `""`): a value the page already set is kept.
+- Nothing private is in the link.
+
+Attributes other than the email only arrive when the page opens from its
+signed link, the normal path. When the page has to look the teleport up
+instead, only the email does.
+
+So read them reactively, never once on mount. `<LinkAuthenticationElement>`
+inside `<StripeCheckout>` already prefills from `useUser().email`, but
+Stripe's field reads its default only when it mounts, so key it on the
+email to pick up the late value:
+
+```tsx
+const { email } = useUser();
+
+<StripeCheckout product="annual">
+  <LinkAuthenticationElement key={email ?? ""} />
+  <PaymentElement />
+</StripeCheckout>;
+```
+
+A purchase always gets the email the app sent, even before the page
+shows it: checkout takes it from the teleport on the server.
 
 ## Promotion codes on the web
 
