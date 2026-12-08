@@ -123,9 +123,17 @@ wiring are [migrate-from-native.md](migrate-from-native.md).
 ## `superwall dev`
 
 Hosts the studio for the project (or several:
-`superwall dev examples/*`). Regenerates `superwall.d.ts` first, so route
-and product types are always current. `--port/-p` (default 6100, moves to
-the next free port), `--host` (default `0.0.0.0`).
+`superwall dev examples/*`). `--port/-p` (default 6100, moves to the next
+free port), `--host` (default `0.0.0.0`).
+
+It writes `superwall.d.ts` when it starts and keeps it current
+while it runs: adding, removing or changing a product slot in a paywall's
+`config.ts`, or adding or removing a page, rewrites the file within a
+moment, so route and product types follow without restarting dev. Editing
+a component or a page's body leaves the file alone. A `config.ts` that
+fails to load mid-edit keeps the last good file rather than emptying the
+products. `superwall` 2.8.0 and older only write it at startup: on those,
+restart dev after adding a product or a page.
 
 It is the preview for the whole time a paywall is being worked on: start
 it before the first edit, keep it running in the background, and hand the
