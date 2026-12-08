@@ -58,6 +58,19 @@ body before sending it (`--dry-run` shows the refusal; `--force` skips the
 check). Sent anyway, Apple answers 409 `RELATIONSHIP.INVALID` "expects an
 included resource". This check needs a CLI newer than 2.7.2.
 
+A subscription offer code and its price in one request: `prices` names the
+inline-created price, and the `included` entry gives its territory and price
+point (`superwall asc docs /v1/subscriptionOfferCodes post` lists every field):
+
+```bash
+superwall asc post /v1/subscriptionOfferCodes -d name=Winback \
+  -d 'customerEligibilities:=["EXPIRED"]' \
+  -d offerEligibility=STACK_WITH_INTRO_OFFERS -d duration=ONE_MONTH \
+  -d offerMode=PAY_AS_YOU_GO -d numberOfPeriods:=1 -d subscription=<subscriptionId> \
+  -d 'prices:=["${p1}"]' \
+  -d 'included:=[{"type":"subscriptionOfferCodePrices","id":"${p1}","relationships":{"territory":{"data":{"type":"territories","id":"USA"}},"subscriptionPricePoint":{"data":{"type":"subscriptionPricePoints","id":"<pricePointId>"}}}}]'
+```
+
 ## Recipe: a subscription ready for review
 
 Apple needs a group, the subscription, its localization, where it is sold, a
