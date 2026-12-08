@@ -20,6 +20,9 @@ how to get there without a second design.
 
 The studio also switches what the paywall is *told* — platform, model,
 OS — so the inset floors and any `data-sw-*`-keyed CSS follow the preset.
+The floors only stand in where `env()` reads 0, as in these previews and
+Android web views; a real iPhone uses its own `env()` inset, so check the
+top on a device too.
 
 ## Width
 
