@@ -30,7 +30,9 @@ stale. Force an update with `superwall asc docs --refresh`.
 
 Pass flat `-d key=value`; the proxy assembles the JSON:API envelope
 (`data.type` / `attributes` / `relationships`), casts values by declared type,
-and wraps each relationship id. A relationship value is just the target id.
+and wraps each relationship id. A relationship takes an id or a
+`{"type":…,"id":…}` object, a to-many one a list of them; any other value is
+refused before anything is sent, `--force` included (needs a CLI newer than 2.7.2).
 
 ```bash
 superwall asc post /v1/subscriptions \
@@ -50,7 +52,11 @@ superwall asc post /v1/appCustomProductPages -d name=Spring -d app=<asc app id> 
   -d 'included:=[{"type":"appCustomProductPageVersions","id":"${v1}","relationships":{"appCustomProductPageLocalizations":{"data":[{"type":"appCustomProductPageLocalizations","id":"${l1}"}]}}},{"type":"appCustomProductPageLocalizations","id":"${l1}","attributes":{"locale":"en-US","promotionalText":"…"}}]'
 ```
 
-Only `data` is checked against Apple's schema; `included` is sent as given.
+Every `${local}` id a relationship names, in `data` or inside an `included`
+entry, needs an `included` entry with the same type and id, or the CLI stops the
+body before sending it (`--dry-run` shows the refusal; `--force` skips the
+check). Sent anyway, Apple answers 409 `RELATIONSHIP.INVALID` "expects an
+included resource". This check needs a CLI newer than 2.7.2.
 
 ## Recipe: a subscription ready for review
 
