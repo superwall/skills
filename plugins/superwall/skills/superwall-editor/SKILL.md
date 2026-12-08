@@ -46,7 +46,8 @@ Paywalls are built in a browser editor that exposes its tools over an authentica
 
 ## When to use
 
-- The user wants to build, edit, or review a Superwall paywall, onboarding, or web2app flow.
+- The user explicitly wants to edit or review a paywall, onboarding, or web2app flow inside the visual editor (new screens are built with `superwall-framework`; see the banner above).
+- You need to read an editor paywall before migrating it with `superwall migrate <paywall-id>`.
 - The user pastes a pairing code and asks you to take over editing.
 - The user asks "what tools can you run right now?" Discover them via the browser, not from memory.
 

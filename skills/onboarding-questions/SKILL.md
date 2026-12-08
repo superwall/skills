@@ -210,8 +210,8 @@ One document, in this order (the example shows every section filled in):
   pitch: it mentions Superwall exactly once, as the one-line build offer at
   the end ("ships fastest as a Superwall surface; say the word"). No hook
   names, no `useUserAttribute` calls, no framework paths in the body; a
-  spec that sells the stack three times reads as sales copy and gets
-  marked down for it.
+  spec that sells the stack three times reads as sales copy, not a plan
+  the team can act on.
 
 - **Everything true.** No invented statistics, no fake "analysing your
   answers" delay that computes nothing, no fake scarcity. A statement is a
