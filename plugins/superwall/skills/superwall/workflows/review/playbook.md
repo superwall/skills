@@ -23,7 +23,7 @@ separates optional opportunities from required fixes.
 | Purchases & subscriptions | Exactly one deliberate purchase path: Superwall default, RevenueCat, or a custom controller; restores and status sync match that path.                                 |
 | Identity & attributes     | Authenticated apps identify after login, reset/sign out on logout, and set useful targeting attributes without sensitive data.                                         |
 | Deep links                | App URL entry points forward URLs to `handleDeepLink`, enabling the standard `deepLink_open` placement and preview links.                                              |
-| Web Checkout              | If used or intended, redirects and redemption match the purchase path. If absent, describe readiness as optional - not broken setup.                                   |
+| Web Checkout              | If used or intended, redirects and redemption match the purchase path, and the Stripe keys come from the Superwall Stripe app (hand-made keys leave the payment sheet spinning, then failing; see `references/docs.md`). If absent, describe readiness as optional - not broken setup. |
 | Placements                | Valuable moments are registered intentionally; real gates put controllable work in the feature callback; code and campaign names agree where presentation is expected. |
 | Dashboard & store         | Products, entitlements, paywalls, campaigns, placements, and store identifiers form a usable chain.                                                                    |
 | Analytics & lifecycle     | Delegate/event forwarding is coherent and custom lifecycle events do not accidentally duplicate standard placements.                                                   |

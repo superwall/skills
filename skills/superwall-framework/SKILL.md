@@ -122,7 +122,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Declaring products, reading variables, the three price rules | `products` |
 | `purchase()` outcomes, restore, the two channels | `purchases` |
 | Introductory-offer eligibility forking (`useIntroductoryOffer`), reminder notifications | `trials` |
-| Selling on the web — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
+| Selling on the web (the sheet needs keys from the Superwall Stripe app, principle 23) — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
 | Custom store products (external purchase controller, custom-store Stripe products) — declared by identifier, pushed with the dashboard's store; on a hosted web paywall `purchase()` opens the store's checkout itself | `products`, `web-checkout` |
 | Continuing a flow on the web (teleport: `teleport: true` or `{ route, fallbacks, completion, … }`, `router.push(route, { teleport: true })` and `{ teleport: false }` to stay in the app, the Apple Pay gate (`useApplePay().available`), prefetch, the teleport screen, `useTeleport`'s typed status, returning to the app with `returnToApp({ data })` and its `"opened" \| "cancelled" \| "no_app"` result, the page's `failure` and `data` back in the app, `onReturnData`) | `teleport` |
 | Setting up an app-to-web flow or experiment end to end (start in the iOS app, pay on the web with Apple Pay): the recommended setup, the Apple Pay gate, fallbacks, A/B tests by paywall | the `teleport` skill, then `teleport` |
@@ -585,7 +585,12 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     [references/layout.md](references/layout.md).
     The route opens on the web with every `useQueryState` value carried
     along, and the app is credited when the shopper pays. Keep answers the
-    web half needs in `useQueryState`, not component state. The
+    web half needs in `useQueryState`, not component state. The page's
+    `useUser()` gets the app's email and its top-level string, number and
+    boolean user attributes shortly after load, never in the first frame,
+    filling only keys the page left empty, with nothing private in the
+    link; read them reactively, never once on mount (the `teleport` skill,
+    "Ask for the email in the app"). The
     `teleport.route` page is pre-rendered at `superwall push` per locale,
     Stripe product (plus none) and trial, and the browser paints it before
     any JS runs, so its first render draws only from the locale, the
@@ -672,6 +677,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     `customer_email` (shown, not editable) and re-warms the prefetched
     session. Page state alone never reaches checkout. Same for a
     `stripe_customer_id`. Fetch `web-checkout` → "The shopper's email".
+    On a teleported page the app's email lands in `useUser().email` shortly
+    after load, so key an email field on it
+    (`<LinkAuthenticationElement key={email ?? ""} />`).
 15. **Build the design reference 1:1.** Add nothing it doesn't show;
     effects (shadows, gradients) are design decisions, not defaults.
 16. **The paywall is inset by default; never write `env()` and never
@@ -772,6 +780,25 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
       <Pay product={product} />
     </StripeCheckout>;
     ```
+
+23. **The Stripe sheet needs keys from the Superwall Stripe app.** The
+    sheet (`checkout: "sheet"`, the `applePay` fallback where Apple Pay is
+    unavailable, and the card sheet on a Teleport page) only opens when
+    the app's Stripe keys come from the
+    [Superwall Stripe app](https://marketplace.stripe.com/apps/superwall).
+    Keys created by hand under **Developers → API keys** save fine and a
+    separate Apple Pay button still works, so nothing looks wrong until a
+    shopper taps the sheet: a spinner for about 10 seconds, then
+    `purchase()` resolves `failed`, and the console shows Stripe's
+    `IntegrationError: This function may only be called from trusted
+    domains`. A paywall whose only checkout is the sheet fails every
+    purchase. When you set up or review web checkout, ask whether the keys
+    came from the app; when a sheet never opens on the live paywall, check
+    this before anything in the paywall's code. The fix is in Stripe and
+    the dashboard, not the paywall: install the app, then paste its live
+    and sandbox keys over the old ones in **Integrations → Stripe**. Docs:
+    [Superwall Stripe app required](https://superwall.com/docs/web-checkout/web-checkout-configuring-stripe-keys-and-settings#superwall-stripe-app-required),
+    [The payment sheet never opens on the live paywall](https://superwall.com/docs/framework/troubleshooting#the-payment-sheet-never-opens-on-the-live-paywall).
 
 ## Working loop
 

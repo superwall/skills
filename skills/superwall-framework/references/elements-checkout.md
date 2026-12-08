@@ -270,6 +270,21 @@ Every purchase needs one. The form takes the first of:
 4. the user's `email` attribute, which also pre-fills
    `LinkAuthenticationElement`.
 
+On a page an app teleported to, the app's email reaches `useUser().email`
+shortly after the page loads, not in its first frame, and Stripe's field
+reads its default only when it mounts. Key it on the email so it picks
+up the late value:
+
+```tsx
+const { email } = useUser();
+
+<LinkAuthenticationElement key={email ?? ""} />;
+```
+
+The email the teleport stored is no fallback for this form: until it
+reaches `useUser().email`, and on a teleport that has none, the form pays
+only with one of the first three.
+
 With none of these, the form logs a warning once it is ready, and a card
 payment returns `incomplete` with `email_required` and charges nothing. So
 render `LinkAuthenticationElement` above the card form, pass your own
