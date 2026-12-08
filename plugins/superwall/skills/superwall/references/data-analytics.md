@@ -435,8 +435,9 @@ SETTINGS index_granularity = 8192
 - **ORDER BY**: `(applicationId, appUserId, isSandbox)` - one row per user after FINAL (latest status wins)
 - **No PARTITION** - not partitioned by time
 - **name** column: Always `subscriptionStatus_didChange`
-- **Subscription status** is in `props.$subscription_status`: values are `ACTIVE` or `INACTIVE`
-- **Status distribution** (app 1): 251,682 INACTIVE, 29,846 ACTIVE (~10.6% active)
+- **Subscription status** is in `props.$status`. A few older rows use `props.$subscription_status` instead, so read both: `lower(coalesce(nullIf(JSONExtractString(props, '$status'), ''), JSONExtractString(props, '$subscription_status')))`
+- **Status values** come in either case depending on the SDK (`ACTIVE` or `active`, `INACTIVE`, `UNKNOWN`): compare after `lower()`, never against `'ACTIVE'` alone
+- **Active entitlements** are in `props.$active_entitlement_ids`, a comma-separated string of entitlement ids (empty or missing when none)
 - **Always use FINAL** and filter `isDeleted=0`
 
 #### Vetted Queries
@@ -444,7 +445,7 @@ SETTINGS index_granularity = 8192
 ```sql
 -- Subscription status distribution for an app
 SELECT
-  JSONExtractString(props, '$subscription_status') as status,
+  lower(coalesce(nullIf(JSONExtractString(props, '$status'), ''), JSONExtractString(props, '$subscription_status'))) as status,
   count() as cnt
 FROM sw.subscription_status_rep FINAL
 WHERE applicationId = {app:UInt64} AND isSandbox = 0 AND isDeleted = 0
@@ -454,7 +455,7 @@ GROUP BY status ORDER BY cnt DESC
 ```sql
 -- Check a specific user's subscription status
 SELECT appUserId,
-  JSONExtractString(props, '$subscription_status') as status,
+  lower(coalesce(nullIf(JSONExtractString(props, '$status'), ''), JSONExtractString(props, '$subscription_status'))) as status,
   ts
 FROM sw.subscription_status_rep FINAL
 WHERE applicationId = {app:UInt64} AND appUserId = {user_id:String} AND isSandbox = 0
@@ -465,7 +466,7 @@ WHERE applicationId = {app:UInt64} AND appUserId = {user_id:String} AND isSandbo
 SELECT count() as active_subscribers
 FROM sw.subscription_status_rep FINAL
 WHERE applicationId = {app:UInt64} AND isSandbox = 0 AND isDeleted = 0
-  AND JSONExtractString(props, '$subscription_status') = 'ACTIVE'
+  AND lower(coalesce(nullIf(JSONExtractString(props, '$status'), ''), JSONExtractString(props, '$subscription_status'))) = 'active'
 ```
 
 ---
