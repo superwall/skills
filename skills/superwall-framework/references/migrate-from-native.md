@@ -189,8 +189,12 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
   add `register()` calls, never delete the native screen: the user wires
   the app after reviewing the rebuild, with the framework reference below.
 - Never run `superwall push`, `promote` or `publish`, and never touch
-  campaigns or products. The user reviews in the studio (Compare › Original
-  shows the simulator screenshot when one was captured) and ships.
+  campaigns or products. The user reviews in the local studio: start
+  `superwall dev`, keep it running, and give them
+  `http://localhost:6100/paywall/<slug>?compare=origin` (the port it
+  printed), which opens Compare › Original — the simulator screenshot when
+  one was captured. Fixes reload there live, on the page they were on. Then
+  they ship.
 - Never change `config.ts` except to replace a product identifier the
   user has named. Never invent a product or a price.
 - Anything with no framework equivalent (a native share sheet, a system

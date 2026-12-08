@@ -729,8 +729,22 @@ superwall push           # sealed version, production untouched; diagnostics har
 superwall promote        # ship (or: superwall publish -m "why")
 ```
 
+**While the paywall is being built or changed, the local studio is the
+preview.** Start `superwall dev` in the background before the first edit,
+leave it running, and give the user the paywall's own page in it:
+`http://localhost:6100/paywall/<name>` (`<name>` is its folder in
+`paywalls/`; use the port `superwall dev` printed if 6100 was taken, and
+`/<project>/paywall/<name>` when it serves several projects). Tell them why:
+every save reloads the preview live and it stays on the page they were on,
+so they walk to a deep page once and watch it change. Never push just to
+show a change — a push is for saving a version or sharing it.
+
 After a push, promote or publish, give the user the paywall's studio link:
 `https://app.superwall.com/{orgId}/{applicationId}/paywalls/{paywallId}/studio`.
+That is the pushed snapshot, for teammates and for what ships; it does not
+follow local edits and needs a reload for a newer push. When the user asks
+where to see a paywall, answer with the local studio if the project is on
+disk, and this link otherwise.
 The app and paywall ids are in `superwall.lock`; `orgId` is
 `organization_id` in `GET /v2/projects`. Never link a code-first paywall to
 the legacy `superwall.com/editor` — it cannot open one. Every other
