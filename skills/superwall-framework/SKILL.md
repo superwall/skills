@@ -417,7 +417,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `parseAsStringEnum`, so an unknown or garbage value reads as `null`
    (unanswered). Read
    [references/onboarding-state.md](references/onboarding-state.md) before
-   building any multi-page question flow.
+   building any multi-page question flow, and check the resume in
+   `superwall dev` as it describes: answer a few questions, then Reload
+   preview, or set the keys under Variables → User → "Add attribute".
 
    ```tsx
    const goals = parseAsStringEnum(["lose", "build", "endure"]);
