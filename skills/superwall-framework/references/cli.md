@@ -123,9 +123,17 @@ wiring are [migrate-from-native.md](migrate-from-native.md).
 ## `superwall dev`
 
 Hosts the studio for the project (or several:
-`superwall dev examples/*`). Regenerates `superwall.d.ts` first, so route
-and product types are always current. `--port/-p` (default 6100, moves to
-the next free port), `--host` (default `0.0.0.0`).
+`superwall dev examples/*`). `--port/-p` (default 6100, moves to the next
+free port), `--host` (default `0.0.0.0`).
+
+It writes `superwall.d.ts` when it starts and keeps it current
+while it runs: adding, removing or changing a product slot in a paywall's
+`config.ts`, or adding or removing a page, rewrites the file within a
+moment, so route and product types follow without restarting dev. Editing
+a component or a page's body leaves the file alone. A `config.ts` that
+fails to load mid-edit keeps the last good file rather than emptying the
+products. `superwall` 2.8.0 and older only write it at startup: on those,
+restart dev after adding a product or a page.
 
 It is the preview for the whole time a paywall is being worked on: start
 it before the first edit, keep it running in the background, and hand the
@@ -282,12 +290,24 @@ One more gate to check before promising a push will work:
 Builds paywalls into the single-file HTML document a push would version and
 stops: no network, no login. Writes
 `superwall/.superwall/build/<kind>/<id>/[<platform>/]index.html`; `--id`,
-`--platform <ios|android|web>` (without it, one platform-neutral document),
-`--out <dir>`, `--json` (`{ "builds": [{ kind, id, platform, file, bytes,
-snapshotId }] }`). Diagnostics warn, they do not block. Assets over 32 kB are
-referenced from the app's asset host when the paywall is bound for that
-platform in `superwall.lock` — they are uploaded by `push`, so a new large
-asset is missing from a build until the next push — and inlined otherwise.
+`--platform <ios|android|web>` (repeatable or comma-separated; without it,
+one platform-neutral document), `--out <dir>`, `--json` (`{ "builds": [{
+kind, id, platform, file, bytes, snapshotId }], "skipped": [{ kind, id,
+platform }] }`). Diagnostics warn, they do not block.
+
+With `--platform`, each paywall is built only for the requested platforms in
+its `config.ts` `platforms`, as `push` narrows; a paywall with no `platforms`
+is built for every requested one. Each skip prints
+`paywall/<id> skipped <platform> · not in its platforms`. One
+`superwall build --platform ios,android` covers a mixed project — no
+per-platform `--id` lists. It exits 1 (`Nothing to build for …`) when no
+selected paywall ships to any requested platform. A paywall that does ship to
+a platform but has no product id for it still fails the build.
+
+Assets over 32 kB are referenced from the app's asset host when the paywall
+is bound for that platform in `superwall.lock` — they are uploaded by
+`push`, so a new large asset is missing from a build until the next push —
+and inlined otherwise.
 The hosted studio's chat runs this at the end of every turn for its preview.
 
 ## `superwall push`

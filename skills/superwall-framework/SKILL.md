@@ -471,7 +471,11 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    hand — the exceptions are adding an app under `apps` when CI can't
    prompt, and the binding line a push prints for a paywall the user
    confirms is theirs. The lock also records the source commit each app was
-   last synced to, the base the next push merges from.
+   last synced to, the base the next push merges from. `superwall dev`
+   keeps `superwall.d.ts` current while it runs, so a product or page type
+   that stays stale means a `config.ts` that fails to load or `superwall`
+   2.8.0 or older ([cli.md](references/cli.md)), never a reason to edit
+   the file.
 12. **One project, several platforms.** `superwall.lock` binds one
     Superwall app per platform under `apps` (`ios`, `android`, `web`), and
     a paywall lists the platforms it ships
