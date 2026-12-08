@@ -273,6 +273,20 @@ Prefer it if installed (`superwall-framework`); otherwise install it:
 npx skills add https://github.com/superwall/skills --skill superwall-framework --global --yes --agent claude-code universal --full-depth
 ```
 
+**Web checkout with Apple Pay (app to web, teleport, web paywalls):**
+Apple Pay only shows on a domain registered on the user's Stripe account
+(Stripe dashboard → Settings → Payment method domains, in test and in live
+mode). The page runs on the app's web paywall domain
+(`<subdomain>.superwall.app`); Superwall registers it when Stripe keys are
+saved, but not on every account, and can't report the status reliably.
+Never assume it: ask the user to confirm the domain is listed and enabled
+before calling the setup done. A missing domain fails silently, with no
+error anywhere, so when Apple Pay doesn't show on a web page, name it
+first. Stripe Managed Payments rules out only *direct* Apple Pay (Apple's
+sheet on the tap); Stripe's card sheet still offers Apple Pay, so never
+say Managed Payments means no Apple Pay. App to web end to end is the
+`teleport` skill.
+
 The framework is in public beta, and the CLI has these commands by default.
 If `superwall create` answers `Unknown command`, the installed CLI is older
 than the framework commands: ask the user to run `superwall upgrade`, then
@@ -359,10 +373,14 @@ Before reporting a bug, make sure it still happens on the latest CLI: it may
 already be fixed.
 
 1. Compare `superwall --version` with `npm view superwall version`.
-2. If the installed version is older, run `superwall upgrade`, then repeat
-   the exact command that failed.
-3. Fixed by the upgrade → tell the user which version fixed it and send
-   nothing. Still broken → report it, with the version you reproduced it on.
+2. If the installed version is older, update it as in "When the CLI prints
+   an upgrade prompt" above: run the command the prompt names (`superwall
+   upgrade`, or the project's bump, keeping a `next` pin on `@next`), and
+   ask the user first when the major differs. Then repeat the exact command
+   that failed.
+3. Fixed by the update → tell the user which version fixed it and send
+   nothing. Still broken, or the user kept the current major → report it,
+   with the version you reproduced it on.
 
 ```bash
 superwall feedback "Ran X; expected Y; got Z. Steps: 1… 2… 3…" \
@@ -378,8 +396,8 @@ superwall feedback "Ran X; expected Y; got Z. Steps: 1… 2… 3…" \
 the request the report joined (`outcome` is `merged` or `created`, with its
 `title`, `report_count` and `organization_count`), or `"outcome": "queued"`
 when it went through the fallback channel. A CLI that refuses `--use-case` is
-older than the flag: run `superwall upgrade`, or put the use case in the
-message.
+older than the flag: update it as in step 2 above (asking first across a
+major), or put the use case in the message.
 
 Without a shell (the MCP, the dashboard agent), the `feedback` tool sends the
 same report, also without asking. It takes the same fields (`use_case` for the

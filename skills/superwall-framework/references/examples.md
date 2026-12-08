@@ -84,7 +84,7 @@ the deepest CSS lesson in the corpus: the scrim behind its sheet reuses
 | `with-tailwind` | Tailwind v4 with zero framework config — one postcss.config line, `@theme` tokens, and crucially `@custom-variant dark (&:where(.dark, .dark *))` so `dark:` follows the SDK's class, not the media query |
 | `with-motion` | In-page animation gated on `paywall_open` via the snapshot — the preload rule (docs: `lifecycle`) — plus a price count-up bound to `rawPrice`, gated on both `opened` and the value existing |
 | `with-rive` | Interactive vector animation — `.riv` as a hosted asset, the WASM engine bundled and CDN fallback nulled (CSP), real state-machine names, controls as real buttons with aria-labels |
-| `orientation` | `useDevice().orientation` — measured in the page, live on rotation; landscape is a two-column grid reflow, not a shrunken portrait |
+| `orientation` | `useDevice().orientation` — measured in the page, live on rotation; on an iPhone it reads landscape only at `(orientation: landscape) and (min-width: 500px)`, so a short drawer or modal stays portrait, while other devices follow the viewport; landscape is a two-column grid reflow, not a shrunken portrait |
 
 ## Localization
 

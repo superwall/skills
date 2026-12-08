@@ -123,9 +123,42 @@ wiring are [migrate-from-native.md](migrate-from-native.md).
 ## `superwall dev`
 
 Hosts the studio for the project (or several:
-`superwall dev examples/*`). Regenerates `superwall.d.ts` first, so route
-and product types are always current. `--port/-p` (default 6100, moves to
-the next free port), `--host` (default `0.0.0.0`).
+`superwall dev examples/*`). `--port/-p` (default 6100, moves to the next
+free port), `--host` (default `0.0.0.0`).
+
+It writes `superwall.d.ts` when it starts and keeps it current
+while it runs: adding, removing or changing a product slot in a paywall's
+`config.ts`, or adding or removing a page, rewrites the file within a
+moment, so route and product types follow without restarting dev. Editing
+a component or a page's body leaves the file alone. A `config.ts` that
+fails to load mid-edit keeps the last good file rather than emptying the
+products. `superwall` 2.8.0 and older only write it at startup: on those,
+restart dev after adding a product or a page.
+
+It is the preview for the whole time a paywall is being worked on: start
+it before the first edit, keep it running in the background, and hand the
+user the paywall's page rather than the overview:
+
+```
+http://localhost:6100/paywall/<name>             # <name>: the folder in paywalls/, its key in superwall.lock
+http://localhost:6100/<project>/paywall/<name>   # when it serves several projects
+http://localhost:6100/paywall/<name>?compare=origin   # beside the original, after a migrate
+```
+
+Use the port it printed if 6100 was taken. Saving a file reloads the
+preview in place and keeps the page the user walked to, so a change on the
+fourth page of an onboarding shows on the fourth page without tapping
+through again. There is no URL for a specific route; the user walks there
+once and the studio holds it.
+
+| | Local studio (`superwall dev`) | Dashboard studio (`…/paywalls/{paywallId}/studio`) |
+|---|---|---|
+| Shows | the files on disk, every save | the pushed versions and the published one |
+| After a change | reloads live, stays on the page | a newer push shows only after a reload |
+| For | the user and you, while iterating | teammates, review of what was pushed, what ships |
+| Needs | the project on this machine | a push |
+
+So never push just to show a change; push to save a version or share it.
 
 It prints a **Device** URL and QR beside the studio one, for opening the
 paywalls on a phone on the same wifi. If the app's App Transport Security
@@ -257,12 +290,24 @@ One more gate to check before promising a push will work:
 Builds paywalls into the single-file HTML document a push would version and
 stops: no network, no login. Writes
 `superwall/.superwall/build/<kind>/<id>/[<platform>/]index.html`; `--id`,
-`--platform <ios|android|web>` (without it, one platform-neutral document),
-`--out <dir>`, `--json` (`{ "builds": [{ kind, id, platform, file, bytes,
-snapshotId }] }`). Diagnostics warn, they do not block. Assets over 32 kB are
-referenced from the app's asset host when the paywall is bound for that
-platform in `superwall.lock` — they are uploaded by `push`, so a new large
-asset is missing from a build until the next push — and inlined otherwise.
+`--platform <ios|android|web>` (repeatable or comma-separated; without it,
+one platform-neutral document), `--out <dir>`, `--json` (`{ "builds": [{
+kind, id, platform, file, bytes, snapshotId }], "skipped": [{ kind, id,
+platform }] }`). Diagnostics warn, they do not block.
+
+With `--platform`, each paywall is built only for the requested platforms in
+its `config.ts` `platforms`, as `push` narrows; a paywall with no `platforms`
+is built for every requested one. Each skip prints
+`paywall/<id> skipped <platform> · not in its platforms`. One
+`superwall build --platform ios,android` covers a mixed project — no
+per-platform `--id` lists. It exits 1 (`Nothing to build for …`) when no
+selected paywall ships to any requested platform. A paywall that does ship to
+a platform but has no product id for it still fails the build.
+
+Assets over 32 kB are referenced from the app's asset host when the paywall
+is bound for that platform in `superwall.lock` — they are uploaded by
+`push`, so a new large asset is missing from a build until the next push —
+and inlined otherwise.
 The hosted studio's chat runs this at the end of every turn for its preview.
 
 ## `superwall push`
@@ -310,8 +355,12 @@ under `apps`:
 }
 ```
 
-`sources` is the commit each app's source repo was last synced to (see
-Source, below). Never edit it.
+`funnels` binds the surfaces under `superwall/funnels/<id>/` exactly as
+`paywalls` binds those under `superwall/paywalls/<id>/`: one entry per id,
+one `paywallId` per platform. Everything this file says about a paywall's
+lock entry (binding on first push, renames, pull, per-platform ids) holds for
+a funnel's. `sources` is the commit each app's source repo was last synced to
+(see Source, below). Never edit it.
 
 Each paywall says which platforms it ships to in `config.ts` — a typed
 array of `ios | android | web`:
@@ -413,6 +462,18 @@ these in the dashboard; edit the config and push. Omitted keys reset to the
 defaults (fullscreen, non-gated, cached, scrolling, no controller) on the
 next promote.
 
+Every setting except `products`, `checkout`, `localization` and `teleport`
+takes one value or one value per platform, shaped like a product slot:
+`scrollEnabled: { ios: false, android: true }`,
+`presentation: { android: { style: "modal" } }`. Each platform's build
+resolves it, so one `superwall push` for several platforms stores each
+version with its own settings; a platform the object leaves out gets that
+setting's default. On Android `scrollEnabled: false` also blocks scroll
+areas inside the page, so a paywall on both platforms uses
+`scrollEnabled: { ios: false, android: true }`. Never read `process.argv`
+in `config.ts` to tell platforms apart: the build loads it once for every
+platform.
+
 ### Source
 
 Every push also saves the `superwall/` source to the app's source repo on
@@ -452,7 +513,9 @@ built from — and `-m "why"` records the reason there.
   `GoogleService-Info.plist`), and gitignored files. A source tree over
   250 MB stops the push before any version exists, naming the largest
   files.
-- **Git is required.** Without it nothing is created.
+- **Git 2.9 or newer is required.** Without it nothing is created:
+  `push`, `publish` and `pull` stop before they sync any source and name
+  the git on PATH and its version.
 
 If any import reaches outside the project directory, the push warns and
 the dashboard disables remote editing for that paywall (docs:
@@ -481,7 +544,8 @@ pushed-but-not-live, so nothing ships half-forgotten.
 ## The studio link after shipping
 
 None of `push`, `promote` or `publish` prints a dashboard link, so end each
-with the paywall's studio link yourself:
+with the paywall's studio link yourself (and, while work continues, keep
+pointing at the local studio for the next change):
 
 ```
 https://app.superwall.com/{orgId}/{applicationId}/paywalls/{paywallId}/studio
@@ -568,6 +632,43 @@ stage between the chosen one and the local build. It needs a login and a
 bound paywall; when the versions can't be read, the menu says why rather
 than listing none.
 
+## esbuild couldn't start
+
+`superwall dev`, `build`, `push`, `promote` and `pull` load the
+project's framework through tsx, which runs every `.ts` file through the
+esbuild binary. When that binary can't start, the command stops before
+doing anything: nothing was built, pushed, promoted or pulled. CLI 2.8.0
+prints only esbuild's own line, `The service was stopped` (often
+`The service was stopped: write EPIPE`); newer CLIs print:
+
+```
+The TypeScript loader (esbuild, run through tsx) couldn't start, so the superwall framework didn't load: The service was stopped: write EPIPE
+<cause>
+Reinstall the dependencies superwall was loaded from: delete <node_modules> and run the install again in <folder> (`npm install`, `bun install`, …).
+Running inside a sandbox? It must allow running node_modules/@esbuild/<platform>-<arch>/bin/esbuild.
+Node <version>; esbuild <version> at <path>, binary from @esbuild/<platform>-<arch> <version>.
+```
+
+The second line is the cause; act on it:
+
+| Cause line | Fix |
+| --- | --- |
+| `ESBUILD_BINARY_PATH is set, so tsx ran …` | Unset `ESBUILD_BINARY_PATH`, or point it at a working binary of the same version |
+| `esbuild X is installed without its binary package, @esbuild/…` | Reinstall (below) |
+| `esbuild X is installed with @esbuild/… Y: the two must be the same version` | Reinstall (below); this is what an in-place upgrade often leaves |
+| `… both X, so the binary was most likely stopped from running, for example by a sandbox` | In an agent sandbox, ask the user to allow running `node_modules/@esbuild/<platform>-<arch>/bin/esbuild`; otherwise reinstall (below) |
+| `The CLI couldn't find the esbuild the project's tsx loads` | Reinstall (below) |
+
+Reinstall: delete the `node_modules` the error names and run the
+project's own install (`bun install`, `npm install`, `pnpm install`, …)
+in the folder it names. When it says superwall was loaded from outside
+any `node_modules` (a linked framework), reinstall the project that
+links it. On CLI 2.8.0, which names neither, delete
+`superwall/node_modules` and install inside `superwall/`; when esbuild
+printed a `✘ [ERROR]` line above the message, that line is its reason.
+Then run the command once more. Never retry it unchanged: the same
+esbuild fails the same way every time.
+
 ## Troubleshooting
 
 | Message | Fix |
@@ -576,6 +677,7 @@ than listing none.
 | `…package.json is named "superwall"` | Rename the package — that name shadows the framework |
 | `No superwall framework found` | `bun add superwall` (or npm) inside the project. In a pnpm monorepo the message adds `A pnpm workspace above … skips a project it does not list`: run `pnpm install --ignore-workspace` in `superwall/`, or add `superwall` to `pnpm-workspace.yaml` ([above](#installing-in-a-pnpm-monorepo)) |
 | ``… finished, but superwall is still not installed for superwall/`` | The install exited 0 without installing the framework. Run the named command in `superwall/` and check `superwall/node_modules/superwall` exists ([above](#installing-in-a-pnpm-monorepo)) |
+| `The TypeScript loader (esbuild, run through tsx) couldn't start…` / `The service was stopped: write EPIPE` | esbuild can't start, so nothing was built, pushed or pulled. Act on the cause on the line below it: reinstall the `node_modules` it names (`superwall/node_modules` on CLI 2.8.0), or in a sandbox ask for `node_modules/@esbuild/<platform>-<arch>/bin/esbuild` to be allowed to run. Never retry unchanged ([above](#esbuild-couldnt-start)) |
 | `These N products do not exist on Superwall` | Create them with `superwall products create` (above) — don't just report it — or fix the identifiers in `config.ts` |
 | `Superwall for Agents is in private beta and isn't enabled for this app yet` | Enabled per app on Superwall's side; contact support@superwall.com. Nothing in the CLI can set it |
 | `You can open N projects - pass --app <id\|dashboard link> or --project <id>` | Add `--app <id\|dashboard link>` to the resource command |
@@ -588,6 +690,8 @@ than listing none.
 | `This project has no app for "…"` | `--platform` takes a platform bound in `superwall.lock` (or that app's id); the message lists them |
 | `paywall x has never been pushed` (promote) | Push first |
 | `superwall publish requires git` | Install git — the source snapshot is part of every publish |
+| `Source sync needs git 2.9 or newer; found git X at <path>` | The git PATH resolves is too old. Install a newer git or put one first on PATH (e.g. `/usr/bin/git`), then run the command again; never work around it |
+| `the source repo refused its token, or the token never reached git (git X at <path>)` | Check which git PATH resolves and its version (`which git`, `git --version`), retry once, then report it with the git the message names |
 | `… version N has no source yet` (promote) | Run `superwall push` to finish that version's source, then promote |
 | `Unknown command: pull` | The project's own `superwall` is older than 2.3.0 and is the CLI that runs (`superwall --version`). Run the update command it prints on stderr, e.g. `cd superwall && npm i superwall@latest`, then pull again ([above](#superwall-pull)) |
 | `Someone else published changes to …` | Run `superwall pull`, then publish again; `--overwrite-source` (this paywall only) only on the user's say-so |

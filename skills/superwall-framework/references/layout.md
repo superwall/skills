@@ -46,7 +46,9 @@ Six consequences, each the answer to a common bug:
    (`el.closest("[data-sw-route]")`) or use `scrollIntoView`. Each page
    keeps its own scroll position when covered. `scrollEnabled: false` in
    config is applied by the platform stylesheet; do not fake it with
-   `overflow: hidden` on `html`/`body`.
+   `overflow: hidden` on `html`/`body`. On Android it also blocks scroll
+   areas inside the page, so a paywall on iOS and Android sets
+   `scrollEnabled: { ios: false, android: true }`.
 3. **Insets are applied once, and pages scroll under them.** The root is
    padded by the insets and the page stack reaches back out under them,
    so each page's scroll container runs edge to edge and carries the
@@ -101,8 +103,8 @@ you just turned off.
 | `--sw-inset-*` | `insets` in `config.ts` (written inline on `<html>`), else your `:root` CSS, else the framework default | **The padding on the root.** Default: the safe area. |
 | `--sw-page-inset-*` | the framework (= `--sw-inset-*`); override on `:root` per edge | **How far each page's scroll container reaches back under the insets, and its scroll padding.** Set an edge to `0px` when the layout puts something of its own between the pages and that edge (a footer below them): the pages then stop at it. |
 | `--sw-bleed` / `--sw-page-bleed` | the framework | The four negative insets in `inset:` order. An overlay that must cover the bars writes `position: absolute; inset: var(--sw-bleed)` in a layout, or `var(--sw-page-bleed)` inside a page's positioned wrapper. |
-| `--sw-safe-area-inset-*` | the framework; override on `:root` only to correct it | **The safe area**: `max(env(safe-area-inset-*), floor)`. What chrome over a bleed reads. |
-| `--sw-safe-area-floor-*` | the framework from `data-sw-*`; override on `:root` to teach it a device | The minimum for the host's platform, screen, presentation and orientation. Never shrinks a real `env()`. |
+| `--sw-safe-area-inset-*` | the framework; override on `:root` only to correct it | **The safe area**: the host's `env(safe-area-inset-*)` wherever it reports one, else the floor. What chrome over a bleed reads. |
+| `--sw-safe-area-floor-*` | the framework from `data-sw-*`; override on `:root` to teach it a device | The fallback for the host's platform, screen, presentation and orientation, used only where `env()` reads 0 (the studio, Android WebView). Never raises or lowers a real `env()`. On an iPhone, landscape means `(orientation: landscape) and (min-width: 500px)`, so a short drawer or modal that is wider than tall keeps its portrait floors. |
 
 Precedence per edge, highest first: config (inline style) → your
 unlayered `:root` rule → the framework's own `:root` defaults (declared before
@@ -121,7 +123,8 @@ insets: { left: "1.25rem", right: "1.25rem" } // any CSS length, per edge
 
 ```css
 :root[data-sw-platform="android"] { --sw-inset-top: 32px; }   /* one platform's padding (edge not set in config) */
-:root { --sw-safe-area-floor-top: 62px; }                      /* a taller floor, env() still live */
+:root { --sw-safe-area-inset-top: 62px; }                      /* correct the safe area itself, on device too */
+:root { --sw-safe-area-floor-top: 62px; }                      /* only where env() reads 0: previews, Android */
 :root { --sw-page-inset-bottom: 0px; }                         /* the layout owns the bottom: pages stop above its footer */
 ```
 
@@ -154,16 +157,21 @@ next to the products and presentation.
 The safe area is the host's `env()` wherever it reports one — an iPhone
 reports the exact value for the phone in hand — and the floor wherever it
 reports nothing: the studio, Android WebView (no `env()` for system
-bars), and the odd webview. The floor is a minimum per class, keyed on
-the attributes the framework stamps on `<html>`:
+bars), and the odd webview. The floor is a fallback, not a minimum: where
+`env()` reports an inset, that value is used as is, whether it is above
+or below the floor (an iPhone 17e, a notch phone, reports 47px at the top
+against the 44px notch floor and gets 47px). To correct a real device's
+inset, set `--sw-safe-area-inset-*` on `:root`; a `--sw-safe-area-floor-*`
+override only changes previews and Android. The floors per class, keyed
+on the attributes the framework stamps on `<html>`:
 
 | Host (`data-sw-platform` · `data-sw-cutout`/`idiom` · `data-sw-presentation`) | top | bottom | sides |
 | --- | --- | --- | --- |
 | ios · island · fullscreen | 59 | 34 | 0 |
-| ios · notch · fullscreen | 44 | 34 | 0 |
+| ios · notch (iPhone X–14 non-Pro, 16e, 17e) · fullscreen | 44 | 34 | 0 |
 | ios · none (home button) · fullscreen | 20 | 0 | 0 |
 | ios · phone, cutout unknown · fullscreen | 59 | 34 | 0 |
-| ios · island/notch · landscape | 0 | 21 | 59/44 both sides |
+| ios · island/notch · landscape (`(orientation: landscape) and (min-width: 500px)`; a 45% drawer on iPhone 17, 402×393, stays portrait and needs no `insets: { left: "none", right: "none" }`) | 0 | 21 | 59/44 both sides |
 | ios · strip (iPhone Duo) · any | 0 | 0 | 0 — `env()` only, see below |
 | ios · tablet · fullscreen | 24 | 20 | 0 |
 | ios · phone · modal or drawer | 0 (sheet starts below the bar) | 34 (island/notch), 0 (home button) | 0 |
@@ -197,7 +205,8 @@ the insets can't make.
 **Insets the host reports.** A host can send the safe area itself as
 `device.safeAreaInsets` (`{ top, right, bottom, left }`); the framework
 writes those as the `--sw-safe-area-floor-*`, so they stand in where
-`env()` reads 0. The studio's iPhone Duo (Closed) and (Open) presets do
+`env()` reads 0; where `env()` reports an inset, it wins over them. The
+studio's iPhone Duo (Closed) and (Open) presets do
 this with the insets measured in Apple's Duo simulator. Not on a page an
 app teleported to: it runs in the shopper's browser, below the browser's
 own bar, so the framework describes the browser there rather than the
@@ -210,6 +219,15 @@ teleported page `useDevice().hostPlatform` still reports the app's platform
 (`"ios"`) and `useDevice().host` is `"web-teleport"`; only the attributes the
 CSS reads say `web`. Key styles on `data-sw-platform`; key behaviour (copy,
 which store, whether to show a step) on `hostPlatform` and `host`.
+
+**`useUser()` fills in after load on a teleported page.** It gets the
+app's email and every top-level string, number or boolean user attribute
+set when the teleport started, shortly after the page loads and never in
+its first frame, so the pre-rendered first paint has none of them. They
+fill only keys the page left empty (missing, `null` or `""`), and nothing
+private is in the link. Attributes other than the email arrive only when
+the page opens from its signed link, the normal path. Read them
+reactively, and don't branch the first render's layout on them.
 
 **No padding in the browser at all.** Zero the insets for every web host,
 a teleported page included, and leave the in-app safe area as it is:
@@ -378,7 +396,9 @@ remote inspector) before changing any CSS:
    spacing above the first element absorbs.
 9. **Right in the studio, wrong on device (or vice versa)?** On an
    iPhone the value is the real `env()`, in the studio it is the floor;
-   they differ by a few px on the tallest bars. On Android the floor is
+   they differ by a few px either way (a notch phone reports 47px on
+   device, its floor is 44px), and the floor never overrides a real
+   `env()`. On Android the floor is
    the value on device too, and it is the platform's standard 24px bar:
    a cutout phone whose bar is taller shows chrome closer to the bar than
    the studio did, which is what the spacing above the first element is

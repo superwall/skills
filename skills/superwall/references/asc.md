@@ -41,6 +41,18 @@ superwall asc post /v1/subscriptions \
 
 An already-enveloped body (`-d data[type]=…`) is passed through untouched.
 
+`included` and `meta` are JSON:API top-level members, not attributes: flat
+`-d included:=[…]` and `-d meta:={…}` stay beside `data`, so Apple's inline
+creates (`${local-id}`) work with flat fields:
+
+```bash
+superwall asc post /v1/appCustomProductPages -d name=Spring -d app=<asc app id> \
+  -d 'appCustomProductPageVersions:=["${v1}"]' \
+  -d 'included:=[{"type":"appCustomProductPageVersions","id":"${v1}","relationships":{"appCustomProductPageLocalizations":{"data":[{"type":"appCustomProductPageLocalizations","id":"${l1}"}]}}},{"type":"appCustomProductPageLocalizations","id":"${l1}","attributes":{"locale":"en-US","promotionalText":"…"}}]'
+```
+
+Only `data` is checked against Apple's schema; `included` is sent as given.
+
 ### Relationship endpoints
 
 On a `/relationships/<name>` path, pass the related id as `-d id=<id>` (the
@@ -153,6 +165,34 @@ key the organization already has (`superwall asc keys import --app <app>`), and
 have the user create only what is still missing. Do not ask for, inspect, or
 upload an Apple password, private key, JWT, or authentication secret.
 
+### Several keys for one Apple team
+
+An organization can keep several App Store Connect keys for the same Apple
+team. That is normal: `asc` commands keep working, and the team's default key
+signs. List the keys and see which is the default:
+
+```bash
+superwall asc keys list --json   # without --app: each org key's team, key id and is_default
+```
+
+To sign with another key, pass `--key <key id>` (MCP tools: input `key`). Every
+`asc` command takes it: `asc get|post|patch|delete`, `asc apps`, `asc products`,
+`asc submit` and every resource command. The team is found from the key. A key
+the organization doesn't hold, or one on another team than `--team`, is refused
+before anything is sent. `--team` only picks a team, never a key.
+
+| To | Run |
+| --- | --- |
+| Sign one call with a specific key | `superwall asc <command> … --key <key id>` |
+| Remove one key | `superwall asc keys delete <team id> --key-id <key id>` |
+| Replace one key (the user runs it; it reads a `.p8`) | `superwall asc keys update --team <team id> --replace <old key id> --key-id <new key id> --issuer <id> --key-file <path.p8>` |
+
+Without `--key-id`, `asc keys delete <team id>` removes the team's **default**
+key and the next one becomes default. Without `--replace`, `asc keys update`
+replaces the default. No command sets the default: it follows the keys' Apple
+access. To change it, delete the current default
+(`asc keys delete <team id> --key-id <old key id>`) or pass `--key` on each call.
+
 ### "App Store Connect isn't connected" on an app with a saved key
 
 The signed proxy, and every `asc_*` command that goes through it, uses only the
@@ -175,7 +215,7 @@ team_id, outcome }`:
 | `outcome` | Exit | What it means | Next |
 | --- | --- | --- | --- |
 | `saved` | 0 | The key is now the organization's key for that team | Retry the `asc` command |
-| `exists` | 0 | The organization already has a key for that team; nothing changed | Retry; if it still fails, pass `--team <id>` |
+| `exists` | 0 | The organization already has a key for that team; nothing changed | Retry; if it still fails, pass `--team <id>`, or `--key <key id>` to sign with a specific key (`asc keys list`) |
 | `no_team_id` | 1 | Apple didn't say which team the key belongs to; nothing copied | Have the user add an organization key (`superwall asc keys create --help`) |
 | `apple_unavailable` | 1 | Apple couldn't be reached; nothing copied | Run it again later |
 | `failed` | 1 | The copy couldn't be saved | Run it again, or have the user add an organization key |

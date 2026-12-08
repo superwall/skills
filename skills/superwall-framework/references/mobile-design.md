@@ -118,10 +118,11 @@ their precedence, the floor table, and the debugging order:
    area itself is over a deliberate bleed (`insets: { top: "none" }`),
    and then it reads `--sw-safe-area-inset-*`, never `env()`.
 2. **Chrome sits at inset *plus* spacing, never at the inset.** The
-   floor for a class of device is a minimum (an iPhone 16 Pro's bar is
-   62px against the island floor of 59; a cutout Pixel's is taller than
-   Android's 24), so the 4–16px of ordinary spacing above the first
-   element is what absorbs the difference on the real phone.
+   studio previews with a floor per class of device, while a real phone
+   uses its own `env()` inset, which can be taller or shorter (an iPhone
+   16 Pro's bar is 62px against the island floor of 59; an iPhone 17e's
+   is 47px against the notch floor of 44), so the 4–16px of ordinary spacing above the
+   first element is what absorbs the difference on the real phone.
 3. **Sides are real.** Rotate an island phone and the cutout takes 59px of
    one side; the framework pads the root's sides for it. Don't undo that
    with negative margins unless the element is meant to bleed.
@@ -170,7 +171,8 @@ variables as theme tokens.
   a little bottom margin rather than a page padding that guesses the
   footer's height.
 - Let the page itself scroll. Don't invent nested scroll areas — the
-  platform (and `scrollEnabled` in config) owns scroll behavior, and a
+  platform (and `scrollEnabled` in config, which can differ per platform)
+  owns scroll behavior, and a
   nested scroller breaks the rubber-band and the SDK's scroll control.
   The scroll container is the page's route, not the window.
 - A short page still lays out the same way: the pinned chrome is pinned

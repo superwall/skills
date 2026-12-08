@@ -59,8 +59,14 @@ The link depends on how the paywall was built. A paywall row from
 https://app.superwall.com/{orgId}/{applicationId}/paywalls/{paywallId}/studio
 ```
 
-Give this link whenever you push, promote or publish a framework paywall,
-and whenever the user asks where to see one.
+Give this link whenever you push, promote or publish a framework paywall.
+It shows the pushed versions, not local edits, and a newer push shows only
+after a reload. While the paywall is being built or changed and its project
+is on disk, point the user at the local studio instead: `superwall dev`,
+kept running, at `http://localhost:6100/paywall/<name>` (`<name>` is its
+folder in `paywalls/`). Every save reloads it live on the page they were
+on. When the user asks where to see a paywall, answer with the local studio
+if the project is on disk, and this link otherwise.
 
 **A new code-first paywall** (the builder, before any push):
 

@@ -13,7 +13,9 @@ and legal changes, web flows. The test is one question: would they want
 to edit this without an app release? If yes, it belongs here, not in
 native code and not in the visual editor. "Paywall" is only the
 dashboard's word for every surface (`definePaywall`, `superwall/paywalls/`),
-not a limit on what you build.
+not a limit on what you build. A multi-page onboarding or web2app flow may
+live in `superwall/funnels/<id>/` instead (below); it is the same surface in
+another directory.
 
 A surface is a mini React app: a required `config.ts` (`definePaywall` —
 the name and, when it sells, product slots) plus an `app/` route tree,
@@ -38,6 +40,14 @@ superwall/paywalls/<id>/
 ├── components/        everything that is not a route
 └── messages/en.ts     strings, discovered by filename
 ```
+
+`superwall/funnels/<id>/` has exactly this shape (`config.ts` with
+`definePaywall`, `app/`, `components/`, `messages/`) and is discovered,
+previewed, pushed and promoted the same way; only the directory differs. Put
+an onboarding, quiz or web2app funnel there so the project reads as paywalls
+and funnels; anything else goes in `paywalls/`. `--id <id>` on
+`push` and `promote` takes either kind, and `superwall.lock` keeps a
+funnel's bindings under `funnels` instead of `paywalls`.
 
 Entry points: `superwall` (SuperwallProvider — mounted for you),
 `superwall/config`, `superwall/hooks`, `superwall/navigation`,
@@ -105,14 +115,14 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Task | Page(s) |
 | --- | --- |
 | Project layout, superwall.lock (apps per platform + bindings), superwall.d.ts, portability, .env | `project-structure` |
-| `definePaywall` options — products, platforms, presentation style/gating/cache (all paywall settings live here; there is no dashboard editor for a headless paywall), `postPurchase`, `introductoryOfferEligibility`, trial reminders, `allowedHosts` | `config` |
+| `definePaywall` options — products, platforms, presentation style/gating/cache (all paywall settings live here; there is no dashboard editor for a headless paywall), per-platform values (`scrollEnabled: { ios: false, android: true }`), `postPurchase`, `introductoryOfferEligibility`, trial reminders, `allowedHosts` | `config` |
 | Calling any backend of your own from a surface (`fetch` to a customer API, lead capture, custom analytics) — **requires `allowedHosts`**, or the browser refuses the request before it is sent | `config`, `troubleshooting` |
 | Insets (`insets` in config, the safe-area floors per device and presentation, `--sw-safe-area-inset-*` for fixed chrome, the `data-sw-*` attributes), the `dark` class, `--sw-background`, fonts, the platform stylesheet | `styling` |
 | Any hook — signatures, semantics | `hooks` |
 | Declaring products, reading variables, the three price rules | `products` |
 | `purchase()` outcomes, restore, the two channels | `purchases` |
 | Introductory-offer eligibility forking (`useIntroductoryOffer`), reminder notifications | `trials` |
-| Selling on the web — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments, blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
+| Selling on the web (the sheet needs keys from the Superwall Stripe app, principle 23) — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
 | Custom store products (external purchase controller, custom-store Stripe products) — declared by identifier, pushed with the dashboard's store; on a hosted web paywall `purchase()` opens the store's checkout itself | `products`, `web-checkout` |
 | Continuing a flow on the web (teleport: `teleport: true` or `{ route, fallbacks, completion, … }`, `router.push(route, { teleport: true })` and `{ teleport: false }` to stay in the app, the Apple Pay gate (`useApplePay().available`), prefetch, the teleport screen, `useTeleport`'s typed status, returning to the app with `returnToApp({ data })` and its `"opened" \| "cancelled" \| "no_app"` result, the page's `failure` and `data` back in the app, `onReturnData`) | `teleport` |
 | Setting up an app-to-web flow or experiment end to end (start in the iOS app, pay on the web with Apple Pay): the recommended setup, the Apple Pay gate, fallbacks, A/B tests by paywall | the `teleport` skill, then `teleport` |
@@ -178,6 +188,18 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `purchase()` and `prefetch()` take `prepaidCards` to override it for one
    product, and a teleport carries the rule to the web page. Apple Pay can't
    filter card types, so in `applePay` mode only the sheet fallback enforces it.
+   On an upgrade or downgrade paywall for existing Google Play subscribers,
+   pass `replacement: { mode }` to `purchase()` so the new plan replaces the
+   user's active Play subscription instead of adding a second one:
+   `purchase("annual", { replacement: { mode: "charge_prorated" } })`.
+   `mode` is `"default"` (leaves the charge to the Android SDK),
+   `"charge_prorated"` (charges the prorated difference now; Play allows it
+   only for upgrades) or `"charge_full_price"` (charges the new plan's full
+   price now).
+   Without it the purchase is a normal one. Only Android SDK 2.9.0+ with
+   Superwall's own purchase controller reads it (superwall newer than 2.7.2),
+   and only when the user holds a subscription sharing an entitlement with the
+   product; iOS, older Android SDKs and web purchases ignore it.
    The shape every buy button has, all three outcomes handled:
 
    ```tsx
@@ -304,6 +326,34 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    Stripe purchase to the hosted page. Types come from `superwall/hooks`; `examples/apple-pay`
    renders the hook.
 
+   **Apple Pay needs the domain registered in Stripe — confirm it with the
+   human.** Apple Pay only shows on a domain registered on the user's
+   Stripe account (Stripe dashboard → Settings → Payment method domains, in
+   test and in live mode), and a web paywall or teleport page runs on the
+   app's web paywall domain (`<subdomain>.superwall.app`). Superwall
+   registers it when Stripe keys are saved, but older connections and
+   domains added later can be missing, and Superwall can't report the
+   status reliably, so never assume it. Before calling any web checkout
+   with Apple Pay done, ask the user to confirm the domain is listed and
+   enabled in both modes, and list it as a person's step in the hand-over.
+   A missing domain fails silently, with no error in Superwall, the app or
+   the console: direct Apple Pay falls back to the card sheet and the card
+   sheet has no Apple Pay button. When Apple Pay doesn't show, name the
+   domain first; `useApplePay(product).product.reason` reading
+   `stripe_declined` while `useApplePay().available` is `true` confirms it
+   (the only other cause is Safari's Apple Pay check turned off on the
+   device).
+
+   **Managed Payments rules out direct Apple Pay, not Apple Pay.** With
+   Stripe Managed Payments the session is Stripe's embedded checkout, so
+   `useApplePay(product).product.reason` is `session_unsupported` and a
+   `checkout: "applePay"` tap opens Stripe's card sheet instead of Apple's
+   own sheet. That sheet still offers Apple Pay (given the domain above);
+   the shopper only taps once more. Never tell the user Managed Payments
+   means no Apple Pay. `managedPayments: false` in `checkout` brings
+   direct Apple Pay back for a paywall, at the cost of Stripe acting as
+   merchant of record on it: the user's call.
+
    ```tsx
    const { purchase, prefetch } = usePurchase();
    const applePay = useApplePay(reference);
@@ -367,7 +417,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `parseAsStringEnum`, so an unknown or garbage value reads as `null`
    (unanswered). Read
    [references/onboarding-state.md](references/onboarding-state.md) before
-   building any multi-page question flow.
+   building any multi-page question flow, and check the resume in
+   `superwall dev` as it describes: answer a few questions, then Reload
+   preview, or set the keys under Variables → User → "Add attribute".
 
    ```tsx
    const goals = parseAsStringEnum(["lose", "build", "endure"]);
@@ -421,7 +473,11 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    hand — the exceptions are adding an app under `apps` when CI can't
    prompt, and the binding line a push prints for a paywall the user
    confirms is theirs. The lock also records the source commit each app was
-   last synced to, the base the next push merges from.
+   last synced to, the base the next push merges from. `superwall dev`
+   keeps `superwall.d.ts` current while it runs, so a product or page type
+   that stays stale means a `config.ts` that fails to load or `superwall`
+   2.8.0 or older ([cli.md](references/cli.md)), never a reason to edit
+   the file.
 12. **One project, several platforms.** `superwall.lock` binds one
     Superwall app per platform under `apps` (`ios`, `android`, `web`), and
     a paywall lists the platforms it ships
@@ -441,7 +497,32 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     a slot picks its plan with `billingPlan: "monthly" | "upFront"` —
     `{ productId: "pro_annual", billingPlan: "upFront" }` or
     `{ ios: "pro_annual", android: "pro_annual_play", billingPlan: "upFront" }`
-    (iOS only; details in [references/cli.md](references/cli.md)). UI one platform must never show
+    (iOS only; details in [references/cli.md](references/cli.md)). Every
+    other setting takes one value or one value per platform, shaped like a
+    product slot — `presentation`, `background`, `insets`, `featureGating`,
+    `gameControllerEnabled`, `scrollEnabled`, `onDeviceCacheEnabled`,
+    `introductoryOfferEligibility`, `postPurchase`, `notifications`,
+    `allowedHosts`; only `products`, `checkout`, `localization` and
+    `teleport` stay one value. A platform the object leaves out gets that
+    setting's default, each platform's version is pushed with its own
+    value, and on a Mac the `ios` value applies. Under `ios`/`android`,
+    `postPurchase` takes only `"dismiss"` or `"stay"`; `web: "redeem"` or
+    `{ redirect }` type-checks only on a paywall whose `platforms` include
+    `"web"` and that declares `checkout`. Android's
+    `scrollEnabled: false` also blocks scroll areas inside the page (any
+    screen taller than the viewport stops scrolling), so a paywall on both
+    platforms that wants iOS's fixed document writes (an iOS and Android
+    paywall, so no `web` key):
+
+    ```ts
+    scrollEnabled: { ios: false, android: true },
+    presentation: { ios: { style: "drawer" }, android: { style: "modal" } },
+    postPurchase: { ios: "stay", android: "dismiss" },
+    ```
+
+    Never read `process.argv` (or any build-time flag) in `config.ts` to
+    vary a setting by platform: the build loads `config.ts` once for every
+    platform and also bundles it into the page. UI one platform must never show
     (restore, sign-out, an App Store exit offer) branches on
     `useDevice().hostPlatform` — `"ios" | "android" | "web" | undefined`,
     normalized and known from the first render — never on the raw
@@ -470,14 +551,18 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     the Stripe products, reports the events and finishes the checkout, so
     `register()` resolves `purchased`, with no redemption step. Inside an
     iOS app a Stripe product is app to web: switch the slot on
-    `useVariables().device.storeFrontCountryCode`, read its price from
-    `useProducts()` as for any product (push bakes the dashboard's data in,
-    because the SDK prices only store products), and `purchase()` it — it
-    always opens hosted checkout in the browser, whatever `checkout` says,
-    and needs no `checkout` key at all. Never hardcode the price or route a
-    Stripe product to the App Store. When the user wants the rest of a flow
-    (checkout, or the second half of an onboarding) to run in the browser,
-    that is teleport — never a hand-built link or `openExternalUrl`:
+    `useVariables().device.storeFrontCountryCode` — iOS reports ISO 3166-1
+    alpha-3 (`"USA"`), Android SDK 2.7.20+ alpha-2 (`"US"`), and it is
+    `undefined` on the web and older SDKs, so match both, as in
+    `["US", "USA"].includes(device.storeFrontCountryCode ?? "")` — read its
+    price from `useProducts()` as for any product (push bakes the
+    dashboard's data in, because the SDK prices only store products), and
+    `purchase()` it — it always opens hosted checkout in the browser,
+    whatever `checkout` says, and needs no `checkout` key at all. Never
+    hardcode the price or route a Stripe product to the App Store. When
+    the user wants the rest of a flow (checkout, or the second half of an
+    onboarding) to run in the browser, that is teleport — never a
+    hand-built link or `openExternalUrl`:
     `teleport: true` in `config.ts` plus `router.push(route, { teleport:
     true })`, or `teleport: { route }` so a push to it and a Stripe purchase
     teleport on their own and it is prepared when the paywall opens (call
@@ -490,7 +575,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     app when it is `false`: `router.push(route, { teleport: false })`
     pushes even `teleport.route` in the app, or sell the store product. A
     paywall with `teleport` asks Apple as it opens, so the answer is
-    usually there before the first tap. To set up an app-to-web flow or
+    usually there before the first tap. The teleport page needs the web
+    paywall domain registered for Apple Pay in Stripe (above): confirm it
+    with the user, never assume it. To set up an app-to-web flow or
     experiment end to end, use the `teleport` skill.
     In `superwall dev`, a push the studio teleports turns the preview into
     the browser page (`web`, no in-app floors, ending above Safari's
@@ -498,7 +585,12 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     [references/layout.md](references/layout.md).
     The route opens on the web with every `useQueryState` value carried
     along, and the app is credited when the shopper pays. Keep answers the
-    web half needs in `useQueryState`, not component state. The
+    web half needs in `useQueryState`, not component state. The page's
+    `useUser()` gets the app's email and its top-level string, number and
+    boolean user attributes shortly after load, never in the first frame,
+    filling only keys the page left empty, with nothing private in the
+    link; read them reactively, never once on mount (the `teleport` skill,
+    "Ask for the email in the app"). The
     `teleport.route` page is pre-rendered at `superwall push` per locale,
     Stripe product (plus none) and trial, and the browser paints it before
     any JS runs, so its first render draws only from the locale, the
@@ -585,6 +677,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     `customer_email` (shown, not editable) and re-warms the prefetched
     session. Page state alone never reaches checkout. Same for a
     `stripe_customer_id`. Fetch `web-checkout` → "The shopper's email".
+    On a teleported page the app's email lands in `useUser().email` shortly
+    after load, so key an email field on it
+    (`<LinkAuthenticationElement key={email ?? ""} />`).
 15. **Build the design reference 1:1.** Add nothing it doesn't show;
     effects (shadows, gradients) are design decisions, not defaults.
 16. **The paywall is inset by default; never write `env()` and never
@@ -686,6 +781,25 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     </StripeCheckout>;
     ```
 
+23. **The Stripe sheet needs keys from the Superwall Stripe app.** The
+    sheet (`checkout: "sheet"`, the `applePay` fallback where Apple Pay is
+    unavailable, and the card sheet on a Teleport page) only opens when
+    the app's Stripe keys come from the
+    [Superwall Stripe app](https://marketplace.stripe.com/apps/superwall).
+    Keys created by hand under **Developers → API keys** save fine and a
+    separate Apple Pay button still works, so nothing looks wrong until a
+    shopper taps the sheet: a spinner for about 10 seconds, then
+    `purchase()` resolves `failed`, and the console shows Stripe's
+    `IntegrationError: This function may only be called from trusted
+    domains`. A paywall whose only checkout is the sheet fails every
+    purchase. When you set up or review web checkout, ask whether the keys
+    came from the app; when a sheet never opens on the live paywall, check
+    this before anything in the paywall's code. The fix is in Stripe and
+    the dashboard, not the paywall: install the app, then paste its live
+    and sandbox keys over the old ones in **Integrations → Stripe**. Docs:
+    [Superwall Stripe app required](https://superwall.com/docs/web-checkout/web-checkout-configuring-stripe-keys-and-settings#superwall-stripe-app-required),
+    [The payment sheet never opens on the live paywall](https://superwall.com/docs/framework/troubleshooting#the-payment-sheet-never-opens-on-the-live-paywall).
+
 ## Working loop
 
 ```bash
@@ -695,8 +809,22 @@ superwall push           # sealed version, production untouched; diagnostics har
 superwall promote        # ship (or: superwall publish -m "why")
 ```
 
+**While the paywall is being built or changed, the local studio is the
+preview.** Start `superwall dev` in the background before the first edit,
+leave it running, and give the user the paywall's own page in it:
+`http://localhost:6100/paywall/<name>` (`<name>` is its folder in
+`paywalls/`; use the port `superwall dev` printed if 6100 was taken, and
+`/<project>/paywall/<name>` when it serves several projects). Tell them why:
+every save reloads the preview live and it stays on the page they were on,
+so they walk to a deep page once and watch it change. Never push just to
+show a change — a push is for saving a version or sharing it.
+
 After a push, promote or publish, give the user the paywall's studio link:
 `https://app.superwall.com/{orgId}/{applicationId}/paywalls/{paywallId}/studio`.
+That is the pushed snapshot, for teammates and for what ships; it does not
+follow local edits and needs a reload for a newer push. When the user asks
+where to see a paywall, answer with the local studio if the project is on
+disk, and this link otherwise.
 The app and paywall ids are in `superwall.lock`; `orgId` is
 `organization_id` in `GET /v2/projects`. Never link a code-first paywall to
 the legacy `superwall.com/editor` — it cannot open one. Every other
@@ -743,10 +871,13 @@ secrets and customer data.
 
 First make sure it still happens on the latest release, since it may already be
 fixed: compare `superwall --version` and the project's `superwall` dependency
-with `npm view superwall version`. If either is older, run `superwall upgrade`
-and `bun add superwall@latest` (or npm) in the project, then repeat what
+with `npm view superwall version` (`npm view superwall@next version` when the
+project pins a `next` beta). If either is older, update it under the upgrade
+rules near the top of this file: run the update command the CLI prints, keep a
+`next` pin on `@next`, and ask the user before a major. Then repeat what
 failed. Fixed → tell the user which version fixed it and send nothing. Still
-broken → report it with the versions you reproduced it on.
+broken, or the user kept the current major → report it with the versions you
+reproduced it on.
 
 ```bash
 superwall feedback "Ran X; expected Y; got Z. Steps: …" --title "..." --kind bug \
