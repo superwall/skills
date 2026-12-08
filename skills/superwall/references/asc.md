@@ -52,11 +52,14 @@ superwall asc post /v1/appCustomProductPages -d name=Spring -d app=<asc app id> 
   -d 'included:=[{"type":"appCustomProductPageVersions","id":"${v1}","relationships":{"appCustomProductPageLocalizations":{"data":[{"type":"appCustomProductPageLocalizations","id":"${l1}"}]}}},{"type":"appCustomProductPageLocalizations","id":"${l1}","attributes":{"locale":"en-US","promotionalText":"…"}}]'
 ```
 
-Every `${local}` id a relationship names, in `data` or inside an `included`
-entry, needs an `included` entry with the same type and id, or the CLI stops the
-body before sending it (`--dry-run` shows the refusal; `--force` skips the
-check). Sent anyway, Apple answers 409 `RELATIONSHIP.INVALID` "expects an
-included resource". This check needs a CLI newer than 2.7.2.
+Only `data` is checked against Apple's schema: an `included` entry's
+attributes and relationship names are sent as given. The CLI checks only the
+ids in `included`: each entry needs a string type and id, and every `${local}`
+id a relationship names, in `data` or inside an `included` entry, needs an
+`included` entry with the same type and id, or the CLI stops the body before
+sending it (`--dry-run` shows the refusal; `--force` skips the check). Sent
+anyway, Apple answers 409 `RELATIONSHIP.INVALID` "expects an included
+resource". These id checks need a CLI newer than 2.7.2.
 
 A subscription offer code and its price in one request: `prices` names the
 inline-created price, and the `included` entry gives its territory and price
