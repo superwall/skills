@@ -31,7 +31,9 @@ stale. Force an update with `superwall asc docs --refresh`.
 
 Pass flat `-d key=value`; the proxy assembles the JSON:API envelope
 (`data.type` / `attributes` / `relationships`), casts values by declared type,
-and wraps each relationship id. A relationship value is just the target id.
+and wraps each relationship id. A relationship takes an id or a
+`{"type":…,"id":…}` object, a to-many one a list of them; any other value is
+refused before anything is sent, `--force` included (needs a CLI newer than 2.7.2).
 
 ```bash
 superwall asc post /v1/subscriptions \
@@ -51,7 +53,27 @@ superwall asc post /v1/appCustomProductPages -d name=Spring -d app=<asc app id> 
   -d 'included:=[{"type":"appCustomProductPageVersions","id":"${v1}","relationships":{"appCustomProductPageLocalizations":{"data":[{"type":"appCustomProductPageLocalizations","id":"${l1}"}]}}},{"type":"appCustomProductPageLocalizations","id":"${l1}","attributes":{"locale":"en-US","promotionalText":"…"}}]'
 ```
 
-Only `data` is checked against Apple's schema; `included` is sent as given.
+Only `data` is checked against Apple's schema: an `included` entry's
+attributes and relationship names are sent as given. The CLI checks only the
+ids in `included`: each entry needs a string type and id, and every `${local}`
+id a relationship names, in `data` or inside an `included` entry, needs an
+`included` entry with the same type and id, or the CLI stops the body before
+sending it (`--dry-run` shows the refusal; `--force` skips the check). Sent
+anyway, Apple answers 409 `RELATIONSHIP.INVALID` "expects an included
+resource". These id checks need a CLI newer than 2.7.2.
+
+A subscription offer code and its price in one request: `prices` names the
+inline-created price, and the `included` entry gives its territory and price
+point (`superwall asc docs /v1/subscriptionOfferCodes post` lists every field):
+
+```bash
+superwall asc post /v1/subscriptionOfferCodes -d name=Winback \
+  -d 'customerEligibilities:=["EXPIRED"]' \
+  -d offerEligibility=STACK_WITH_INTRO_OFFERS -d duration=ONE_MONTH \
+  -d offerMode=PAY_AS_YOU_GO -d numberOfPeriods:=1 -d subscription=<subscriptionId> \
+  -d 'prices:=["${p1}"]' \
+  -d 'included:=[{"type":"subscriptionOfferCodePrices","id":"${p1}","relationships":{"territory":{"data":{"type":"territories","id":"USA"}},"subscriptionPricePoint":{"data":{"type":"subscriptionPricePoints","id":"<pricePointId>"}}}}]'
+```
 
 ### Relationship endpoints
 
