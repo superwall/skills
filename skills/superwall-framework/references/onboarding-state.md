@@ -218,6 +218,28 @@ Why each piece is there:
   on different pages from different placements (`params`), a shorter flow
   per device or platform.
 
+## Check the resume in `superwall dev`
+
+The studio keeps the attributes the paywall writes, the way the SDK does, so
+a resume can be checked in the preview without a device:
+
+1. **Answer, then reload.** Answer the first few questions in the preview,
+   then click Reload preview. The new frame gets the written attributes,
+   `entry` runs against them, and the flow opens on the first unanswered
+   question with the answered ones behind it on the stack.
+2. **Or set the answers by hand.** Open Variables → User. Every key the
+   paywall wrote is listed there, marked "Written by the paywall". Under
+   "Add attribute", type a key such as `onboarding_goal` and a value, then
+   Add; it reaches the paywall at once, and the next Reload preview opens
+   on the resumed stack. A value set in the panel wins over a written one,
+   and its Reset returns to the written value (or removes an added key).
+3. **Start over.** "Clear written" in the User group drops every written
+   attribute; the next Reload preview starts the flow from the top.
+
+Written attributes live in memory, for the surface that is open: switching
+to another surface starts with none, and reloading the browser page returns
+to the sample attributes.
+
 ## Do not
 
 - keep answers only in `useState`, a module variable, `layout.tsx` state,
