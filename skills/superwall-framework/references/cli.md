@@ -335,8 +335,12 @@ under `apps`:
 }
 ```
 
-`sources` is the commit each app's source repo was last synced to (see
-Source, below). Never edit it.
+`funnels` binds the surfaces under `superwall/funnels/<id>/` exactly as
+`paywalls` binds those under `superwall/paywalls/<id>/`: one entry per id,
+one `paywallId` per platform. Everything this file says about a paywall's
+lock entry (binding on first push, renames, pull, per-platform ids) holds for
+a funnel's. `sources` is the commit each app's source repo was last synced to
+(see Source, below). Never edit it.
 
 Each paywall says which platforms it ships to in `config.ts` — a typed
 array of `ios | android | web`:

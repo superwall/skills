@@ -59,8 +59,9 @@ Safe areas belong to the host. In a Superwall surface the framework pads the
 whole screen by the device's safe area and you write ordinary padding (never
 `env()`, never `position: fixed`). In a plain web view, `viewport-fit=cover`
 and `env(safe-area-inset-*)` on the chrome do the same job. Either way,
-chrome sits at inset *plus* spacing, never at the inset: the floor is a
-minimum and the real phone's bar is often taller.
+chrome sits at inset *plus* spacing, never at the inset: a preview's floor
+only stands in for the real inset, and the real phone's bar can be taller
+or shorter.
 
 ## Platform conventions
 
@@ -247,11 +248,11 @@ once, as tokens, and use nothing else:
 | What | Duration | Easing |
 | --- | --- | --- |
 | Press feedback | 80ms in, ~200ms out | `--ease-out` |
-| Selection change (plan card border, check, toggle) | 150–200ms | `--ease-out` |
+| Selection change: ring or check moves with `transform`; colour changes instantly or cross-fades a second layer | 150ms | `--ease-out` |
 | Segmented thumb, tab indicator, progress fill | 200–300ms | `--ease-in-out` |
 | Sheet / drawer / popup presenting | 300–500ms | `--ease-drawer` |
 | Entrance on open | 300–450ms | `--ease-out` |
-| Color or opacity only | 150–200ms | `ease` |
+| Opacity cross-fade (a second layer, never `color`, `background` or `border-color` itself) | 150–200ms | `ease` |
 
 - **Never `ease-in` on UI.** It starts slowly, at the exact moment the
   user is watching; `ease-out` at 200ms feels faster than `ease-in` at

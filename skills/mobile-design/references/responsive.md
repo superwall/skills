@@ -20,6 +20,9 @@ how to get there without a second design.
 
 The studio also switches what the paywall is *told* — platform, model,
 OS — so the inset floors and any `data-sw-*`-keyed CSS follow the preset.
+The floors only stand in where `env()` reads 0, as in these previews and
+Android web views; a real iPhone uses its own `env()` inset, so check the
+top on a device too.
 
 ## Width
 
@@ -116,7 +119,7 @@ studio shows it that way:
   No pinned footer with a gradient here — the popup is short enough that
   the CTA is simply the last element.
 - **Fullscreen and push** are the full screen: everything in
-  [mobile-design.md](mobile-design.md) applies as written.
+  [the skill's own rules](../SKILL.md) apply as written.
 
 ## Dynamic type and font scale
 
