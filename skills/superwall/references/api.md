@@ -85,6 +85,14 @@ superwall webhooks list --app <id> --json
 - **A flag is a request field.** `--event-name x` sends `event_name`; anything
   else goes in with `-d key=value` (`key:=json` for numbers and objects). A flag
   the endpoint doesn't take is refused before anything is sent.
+- **An object flag takes dotted keys or JSON.** Set its keys one by one, typed
+  by the API reference (`--trial-price.amount 299 --trial-price.currency USD`),
+  or pass the whole object (`--trial-price '{"amount":299,"currency":"USD"}'`);
+  `null` clears a nullable one. Other text such as `--trial-price amount=299`
+  is refused before anything is sent. `superwall <resource> <operation> --help`
+  lists each key as a dotted flag. The refusal, the typed keys and that help
+  need a CLI newer than 2.8.2; on 2.8.2 and older dotted keys and JSON still
+  work, but `amount=299` is sent as text and the API answers 400.
 - **`--app` fills the ids.** Project, app and organization ids in a path or
   body come from `--app` (or `superwall.lock`); positionals are only the ids of
   the thing itself (`<campaignId> <audienceId>`).
@@ -179,8 +187,9 @@ superwall products create --identifier pro_monthly --app <custom store id> \
 superwall products update <id> --trial-days 3 --yes --json
 superwall products update <id> --period year --period-count 1 --yes --json
 
-# --subscription replaces the whole subscription as a JSON object; null clears
-# it, so the product becomes one-time.
+# --subscription is an object flag (dotted keys or JSON, see Resources) that
+# replaces the whole subscription; null clears it, so the product becomes
+# one-time.
 superwall products update <id> \
   --subscription '{"period":"year","period_count":1,"trial_period_days":3}' --yes --json
 superwall products update <id> --subscription null --yes --json
