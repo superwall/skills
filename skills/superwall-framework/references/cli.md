@@ -319,7 +319,8 @@ alone. Re-running with nothing changed is a no-op. Flags: `--id <id>`
 pushed paywalls' source — below; `publish` takes it too), `--source` (push
 the project source to every app, also those whose paywalls did not change:
 shared files such as the design system, and removing paywall folders
-deleted here and dropped from `superwall.lock` — [below](#removing-a-paywall-or-funnel)).
+deleted here and dropped from `superwall.lock`; see
+[below](#removing-a-paywall-or-funnel)).
 
 A push refuses — before anything is written — when:
 
@@ -435,8 +436,8 @@ superwall push --rename plus-upgrade=pro-upgrade
 A resolved rename also moves the source: the same push removes
 `paywalls/plus-upgrade/` from the app's shared source and adds
 `paywalls/pro-upgrade/` with its `superwall.lock` entry, in one commit, for
-every app — even when the code didn't change, and even when another paywall
-in the same run pushed a version.
+every app. It does this even when the code didn't change, and even when
+another paywall in the same run pushed a version.
 
 Deleting a paywall directory never blocks a push — the dashboard paywall
 keeps serving, and restoring the directory re-binds it while its entry is
@@ -456,8 +457,8 @@ superwall push --source
 ```
 
 The folder and its `superwall.lock` entry leave the shared source; a fresh
-pull no longer restores them. The paywall on Superwall is untouched — it
-keeps its campaigns and keeps serving devices; archive it separately if
+pull no longer restores them. The paywall on Superwall is untouched. It
+keeps its campaigns and keeps serving devices, so archive it separately if
 that's what the user wants.
 
 Plain `superwall push` handles a deleted directory whose entry is still in
@@ -475,7 +476,7 @@ If no paywall in the project is on Superwall to push the source through,
 plain push warns `the removed folders stay in the app's shared source for
 now`; nothing fails.
 
-Limits — a folder is removed only when all of these hold:
+A folder is removed only when all of these hold:
 
 - It was in the shared source at this project's last sync, this project
   has no file under it, and `superwall.lock` has no entry for it. A folder
