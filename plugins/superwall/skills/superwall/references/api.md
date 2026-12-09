@@ -91,8 +91,8 @@ superwall webhooks list --app <id> --json
   `null` clears a nullable one. Other text such as `--trial-price amount=299`
   is refused before anything is sent. `superwall <resource> <operation> --help`
   lists each key as a dotted flag. The refusal, the typed keys and that help
-  need a CLI newer than 2.8.2; on 2.8.2 and older dotted keys and JSON still
-  work, but `amount=299` is sent as text and the API answers 400.
+  need a CLI newer than 2.8.2. On 2.8.2 and older only the JSON form works:
+  dotted keys send numbers as text and the API answers 400.
 - **`--app` fills the ids.** Project, app and organization ids in a path or
   body come from `--app` (or `superwall.lock`); positionals are only the ids of
   the thing itself (`<campaignId> <audienceId>`).
