@@ -316,7 +316,11 @@ Builds every paywall, versions the changed ones, and leaves production
 alone. Re-running with nothing changed is a no-op. Flags: `--id <id>`
 (limit, repeatable), `--platform <p>` (repeatable or comma-separated; limits the platforms),
 `--rename <old>=<new>`, `-m <note>`, `--overwrite-source` (replaces only the
-pushed paywalls' source — below; `publish` takes it too).
+pushed paywalls' source — below; `publish` takes it too), `--source` (push
+the project source to every app, also those whose paywalls did not change:
+shared files such as the design system, and removing paywall folders
+deleted here and dropped from `superwall.lock`; see
+[below](#removing-a-paywall-or-funnel)).
 
 A push refuses — before anything is written — when:
 
@@ -429,8 +433,60 @@ creating a duplicate:
 superwall push --rename plus-upgrade=pro-upgrade
 ```
 
+A resolved rename also moves the source: the same push removes
+`paywalls/plus-upgrade/` from the app's shared source and adds
+`paywalls/pro-upgrade/` with its `superwall.lock` entry, in one commit, for
+every app. It does this even when the code didn't change, and even when
+another paywall in the same run pushed a version.
+
 Deleting a paywall directory never blocks a push — the dashboard paywall
-keeps serving, and restoring the directory re-binds it.
+keeps serving, and restoring the directory re-binds it while its entry is
+still in `superwall.lock`. To take it out for good, see below.
+
+### Removing a paywall or funnel
+
+Deleting `paywalls/<id>/` (or `funnels/<id>/`) locally doesn't remove it from
+the app's shared source on its own: a fresh `superwall pull` brings it back
+until a push removes it. To remove it:
+
+```sh
+superwall pull                 # so the push has a current sync point
+rm -rf paywalls/<id>           # or funnels/<id>
+# remove the <id> entry from superwall.lock (under paywalls or funnels)
+superwall push --source
+```
+
+The folder and its `superwall.lock` entry leave the shared source; a fresh
+pull no longer restores them. The paywall on Superwall is untouched. It
+keeps its campaigns and keeps serving devices, so archive it separately if
+that's what the user wants.
+
+Plain `superwall push` handles a deleted directory whose entry is still in
+`superwall.lock`:
+
+- **At a terminal** it asks what to do with the binding. **Remove the
+  binding** drops the entry and the same push takes the folder out of the
+  shared source. **Keep it** leaves the lock as it is.
+- **Without a terminal** (CI, an agent's shell) it only warns
+  (`` `<id>` is still bound to … but no longer exists on disk ``) and keeps
+  the binding. If the paywall is gone, remove its entry from
+  `superwall.lock` yourself and run `superwall push --source`.
+
+If no paywall in the project is on Superwall to push the source through,
+plain push warns `the removed folders stay in the app's shared source for
+now`; nothing fails.
+
+A folder is removed only when all of these hold:
+
+- It was in the shared source at this project's last sync, this project
+  has no file under it, and `superwall.lock` has no entry for it. A folder
+  still bound in the lock is never removed.
+- There is a recorded sync point (`superwall pull` once if there isn't).
+  Without one, or under `--overwrite-source`, nothing is deleted.
+- No teammate changed that folder (a file in it, or its lock entry) since
+  the sync point. Otherwise the push stops with `Someone else published
+  changes to …`, naming their files: run `superwall pull`, look at what
+  they changed, then decide again.
 
 ### Dashboard name
 
@@ -486,8 +542,10 @@ built from — and `-m "why"` records the reason there.
   components, config), and `a`'s own entries in `superwall.lock`. Every
   other paywall and funnel stays as the repo has it — even from a checkout
   with no sync point, and even if the local copy of another paywall is
-  stale or missing. `superwall.lock` merges entry by entry; `superwall.d.ts`
-  takes this project's copy.
+  stale or missing. The one exception is a folder this project deleted and
+  dropped from `superwall.lock`, which the push removes
+  ([above](#removing-a-paywall-or-funnel)). `superwall.lock` merges entry by
+  entry; `superwall.d.ts` takes this project's copy.
 - **Teammates' work is kept.** With a sync point (the commit
   `superwall.lock` records under `sources` — commit the lock), a push
   merges this project's changes on top of whatever others published since.
@@ -684,6 +742,8 @@ esbuild fails the same way every time.
 | `App <id> already has a paywall … that superwall.lock doesn't bind` | Ask the user whether it's this project's; if so add the printed line under `paywalls`, if not rename the directory |
 | Diagnostics block the push | The message names each stray file and where it belongs |
 | Rename ambiguity in CI | Add the printed `--rename old=new` |
+| `` `x` is still bound to … but no longer exists on disk `` | If the paywall is gone (ask the user if unsure), remove `x` from `superwall.lock` and run `superwall push --source`; the folder leaves the app's shared source ([above](#removing-a-paywall-or-funnel)). Restoring the directory keeps it instead |
+| A deleted paywall folder comes back on every `superwall pull` | Its folder is still in the app's shared source: remove its `superwall.lock` entry and run `superwall push --source` from a pulled checkout ([above](#removing-a-paywall-or-funnel)) |
 | The dashboard name didn't follow `name` in `config.ts` | Run `superwall push` (not just promote) with a CLI newer than 2.7.0 (`superwall --version`); push renames the paywall ([above](#dashboard-name)) |
 | `x doesn't say which platforms it's for` | The project pushes to several platforms — add `platforms: [...]` to that `config.ts` |
 | `Several iOS apps in your account` / `no Web app to bind` | Run push interactively once, add `"web": "<app id>"` under `apps` in `superwall.lock`, or `superwall apps create --name <name> --platform web` |
