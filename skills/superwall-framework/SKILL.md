@@ -471,8 +471,11 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `restore_start/complete/fail`, Android only `restore_fail`).
 11. **Commit `superwall.lock` and `superwall.d.ts`.** Never edit either by
    hand — the exceptions are adding an app under `apps` when CI can't
-   prompt, and the binding line a push prints for a paywall the user
-   confirms is theirs. The lock also records the source commit each app was
+   prompt, the binding line a push prints for a paywall the user
+   confirms is theirs, and removing the entry of a paywall or funnel whose
+   folder was deleted on purpose (then `superwall push --source`,
+   [removing a paywall or funnel](references/cli.md#removing-a-paywall-or-funnel)).
+   The lock also records the source commit each app was
    last synced to, the base the next push merges from. `superwall dev`
    keeps `superwall.d.ts` current while it runs, so a product or page type
    that stays stale means a `config.ts` that fails to load or `superwall`
@@ -841,7 +844,14 @@ from the devtools console in under a minute; don't guess at CSS first.
 Before promising a push will work, check that every product named in a
 `config.ts` exists on the dashboard. A push writes only the pushed
 paywall's folder, the shared files and its own `superwall.lock` entries;
-teammates' other paywalls stay as the source repo has them. When it stops
+teammates' other paywalls stay as the source repo has them. The one
+exception is removal: a folder deleted here and dropped from
+`superwall.lock` leaves the app's shared source on `superwall push
+--source` (and on a plain push that drops the binding or resolves a
+rename), so a fresh pull no longer brings it back; the paywall on
+Superwall stays until archived
+([references/cli.md](references/cli.md#removing-a-paywall-or-funnel)).
+When it stops
 naming files, run `superwall pull` and push again. `--overwrite-source`
 replaces only the pushed paywall's source but discards teammates' edits to
 it, so pass it only when the user says to. In an empty folder,
