@@ -204,7 +204,10 @@ variables as theme tokens.
   Never set them yourself; style with logical properties
   (`inset-inline-*`, `padding-inline-*`, `margin-inline-*`,
   `border-inline-*`, `text-align: start`/`end`; Tailwind `start-*`,
-  `end-*`, `ps-*`, `pe-*`, `ms-*`, `me-*`) so the layout mirrors.
+  `end-*`, `ps-*`, `pe-*`, `ms-*`, `me-*`, `border-s-*`, `border-e-*`,
+  `text-start`, `text-end`) so the layout mirrors. The safe-area
+  variables stay physical (`--sw-safe-area-inset-left/right`): chrome
+  over a bleed swaps to the left one under `[dir="rtl"]` (`layout.md`).
 - **Strings**: `messages/en.ts` through `useTranslation().t()`; no plural
   engine, so fork on the count with `Intl.PluralRules`.
 - **Covered pages**: `useIsFocused()` to pause video and timers.
@@ -247,7 +250,9 @@ done until every line passes.
 - [ ] Checked in a right-to-left locale (`ar`) in the studio's Locale
       picker: close, back and chevrons mirror, text starts on the right,
       and no `left`/`right`, `margin-left`, `padding-right` or
-      `text-align: left` is left in the stylesheet.
+      `text-align: left` places content; the only physical sides left
+      are the `--sw-safe-area-inset-left/right` reads, swapped under
+      `[dir="rtl"]`.
 - [ ] No loading state on the buy button; unpriced state designed;
       abandoned purchase handled.
 - [ ] Copy is store-neutral where the paywall ships to both stores, and

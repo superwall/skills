@@ -727,8 +727,17 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     with logical properties so the page mirrors: `inset-inline-start/end`,
     `padding-inline-*`, `margin-inline-*`, `border-inline-*` and
     `text-align: start/end` (Tailwind `start-*`, `end-*`, `ps-*`, `pe-*`,
-    `ms-*`, `me-*`, `text-start`, `text-end`), never `left`/`right`.
-    Check one right-to-left locale in the studio before shipping.
+    `ms-*`, `me-*`, `border-s-*`, `border-e-*`, `text-start`,
+    `text-end`), never `left`/`right` for where content sits. Physical
+    left and right stay right for the safe area, which is a screen edge,
+    not a reading direction: `--sw-safe-area-inset-left/right`,
+    `--sw-inset-left/right` and `insets: { left, right }` keep their
+    names. Chrome over a bleed takes the inset of the side it lands on,
+    so its right-to-left rule swaps the variable:
+    `inset-inline-end: calc(var(--sw-safe-area-inset-right) + 16px)`, and
+    under `[dir="rtl"]` the same with `--sw-safe-area-inset-left`
+    ([references/layout.md](references/layout.md)). Check one
+    right-to-left locale in the studio before shipping.
 20. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a
