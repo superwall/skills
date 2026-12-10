@@ -280,10 +280,22 @@ What this means for a paywall:
 - **The close button.** Most paywalls put it top-right, which is exactly
   where the strip is when the phone is closed. Inside the inset root it is
   already clear. Over a bleed, inset it from **both** edges:
-  `top: calc(var(--sw-safe-area-inset-top) + 8px); right: calc(var(--sw-safe-area-inset-right) + 16px)`.
-  Never `right: 16px` alone over a bleed.
+  `top: calc(var(--sw-safe-area-inset-top) + 8px); inset-inline-end: calc(var(--sw-safe-area-inset-right) + 16px)`,
+  with the left inset under `[dir="rtl"]` (see the recipe below).
+  Never `inset-inline-end: 16px` alone over a bleed.
 - **Never assume left equals right.** The insets are asymmetric. Write each
   edge with its own variable, never `padding: 0 var(--sw-safe-area-inset-right)`.
+- **Position is logical, the safe area is physical.** The provider sets
+  `dir` on `<html>` from the locale, so place content with logical
+  properties (`inset-inline-end`, `padding-inline-start`) and it mirrors
+  in Arabic, Hebrew, Persian and Urdu. The safe area belongs to the
+  screen, not the reading direction: `--sw-safe-area-inset-left/right`,
+  `--sw-inset-left/right` and `insets: { left, right }` keep their
+  physical names, and the strip stays on the right in every locale. So
+  physical left and right are right in exactly one place: choosing which
+  safe-area variable a piece of chrome adds. Chrome at the inline end
+  adds the right inset in a left-to-right locale and the left inset in a
+  right-to-left one.
 - **The fold.** In book posture (open, portrait, folded) a 40px hinge band
   runs across the inner screen at y 456–496; in tabletop (open, landscape,
   folded) it runs down it at x 456–496. Web pages cannot detect whether the
@@ -297,11 +309,12 @@ What this means for a paywall:
 **Close button** (`layout.tsx`):
 
 ```css
-.close { position: absolute; top: 4px; right: 16px; }
+.close { position: absolute; top: 4px; inset-inline-end: 16px; }
 ```
 
 The root is already inset, so this clears the island, the notch and the
-iPhone Duo's camera strip without any variable.
+iPhone Duo's camera strip without any variable, and it moves to the left
+in a right-to-left locale with no extra rule.
 
 **Pinned CTA that content scrolls under** (last child of the page):
 
@@ -340,9 +353,14 @@ insets: { top: "none" }
 
 ```css
 .close { position: absolute; top: calc(var(--sw-safe-area-inset-top) + 8px);
-         right: calc(var(--sw-safe-area-inset-right) + 16px); }
+         inset-inline-end: calc(var(--sw-safe-area-inset-right) + 16px); }
+[dir="rtl"] .close { inset-inline-end: calc(var(--sw-safe-area-inset-left) + 16px); }
 .hero::after { /* scrim so the bar's clock stays legible in both schemes */ }
 ```
+
+The close button sits at the inline end, which is the right edge in a
+left-to-right locale and the left edge in a right-to-left one; each rule
+adds the safe-area inset of the edge it actually lands on.
 
 **Bottom sheet or drawer** (`presentation.style: "modal" | "drawer"`):
 top inset is 0 because the sheet already starts below the bar; leave
