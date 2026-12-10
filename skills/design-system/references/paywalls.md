@@ -57,8 +57,9 @@ Within a plan row, three levels, never more:
   it.
 - **A saving badge** ("Save 58%") is computed from the products' raw
   prices, rounded down, and shown only when both prices are present. It
-  sits on the plan it describes, in the accent's ink on the accent, or as
-  `fg` text on `surface`; never a second colour.
+  sits on the plan it describes as `fg` text in a `border-strong` pill,
+  never filled with the accent (the accent marks what acts or is chosen,
+  and an unselected plan is neither) and never a second colour.
 - **Every price, period and trial comes from the product**, formatted by
   the store for the user's region. Never type a price into copy or into a
   translation; never compute a displayed price the store already gives
@@ -180,6 +181,11 @@ export function PlanPicker({ selected, onSelect }: { selected: ProductReference;
   transition-duration: var(--duration-press);
 }
 
+.plan:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .plan[aria-checked="true"] {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
@@ -207,10 +213,10 @@ export function PlanPicker({ selected, onSelect }: { selected: ProductReference;
   position: absolute;
   top: var(--space-4);
   inset-inline-end: var(--space-4);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
-  background: var(--color-accent);
   padding: 0 var(--space-2);
-  color: var(--color-accent-ink);
+  color: var(--color-fg);
   font-size: var(--text-xs);
   font-weight: var(--weight-strong);
 }
@@ -224,6 +230,10 @@ What it shows:
   a device, and the badge only renders when both prices are real.
 - The trial line shows only when `eligible === true` and the product has a
   trial; the price line only when the product has arrived.
+- The badge is `fg` text in a `border-strong` pill, so an unselected row
+  carries no accent and the button stays the only accent fill on the page.
+- Keyboard focus is a 2px accent ring outside the row (`:focus-visible`),
+  so it never collides with the selected edge.
 - The selected row's 2px accent edge is a 1px border plus a 1px inset ring,
   so selecting changes no row's size.
 - Every string is a message (`t()`), every value a token.

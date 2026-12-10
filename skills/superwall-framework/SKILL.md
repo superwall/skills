@@ -693,9 +693,10 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
 15. **Build the design reference 1:1.** Add nothing it doesn't show;
     effects (shadows, gradients) are design decisions, not defaults. Read
     `DESIGN.md` before building any surface and take every value from
-    `design/tokens.css`; when the project has no brand yet, make one with the
-    `design-system` skill first, and run its review checklist before showing
-    a screen.
+    `design/tokens.css`. When `DESIGN.md` is still the scaffold's starter
+    (its Brand section opens "Superwall's application register"), the
+    project has no brand yet: make one with the `design-system` skill
+    first. Run that skill's review checklist before showing a screen.
 16. **The paywall is inset by default; never write `env()` and never
     `position: fixed`.** The framework's root box pads the whole paywall
     by the safe area, resolved per platform, screen and presentation

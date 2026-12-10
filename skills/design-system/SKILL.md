@@ -35,7 +35,11 @@ Every time, in this order:
 1. **Find the source.** A brand source the user gave (a site, a Figma file,
    a screenshot, an App Store page), then the app itself, then nothing.
    Ask once for a source when there is none; if there still is none, use
-   the defaults below and say so.
+   the defaults below and say so. A fresh project's `DESIGN.md` is the
+   scaffold's starter (its Brand section opens "Superwall's application
+   register", cream and teal): that is a placeholder, not the user's
+   brand, and its teal fails the 3:1 edge minimum on cream. Replace it
+   with this procedure before the first screen; never review against it.
 2. **Extract, don't invent.** Read the values off the source with the
    fixed list in [references/from-a-brand.md](references/from-a-brand.md):
    background, foreground, the one accent, the greys the source uses for

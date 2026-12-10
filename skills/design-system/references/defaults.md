@@ -154,7 +154,7 @@ not an ad.
   margin. Side padding is `--space-5`.
 - One corner, `--radius-md` (12px), on every button, card, input and
   panel; a nested corner is the parent's minus the padding between them.
-  `--radius-full` only for circles.
+  `--radius-full` only for circles and pills (the saving badge).
 - Every touch target is at least 44px; the primary button is 52px tall and
   full width.
 
@@ -164,16 +164,18 @@ not an ad.
   not a link. Variants: `primary` (accent fill, accent-ink label, once per
   page), `secondary` (transparent, `border-strong` edge, `fg` label).
   States: rest, pressed (scale 0.97, `--duration-press`), hover (pointer
-  devices only), disabled (`fg-muted` label, no press). Size: one, 52px
+  devices only), focused (2px `accent` ring outside, keyboard only),
+  disabled (`fg-muted` label, no press). Size: one, 52px
   tall, full width, `--text-base` at 600, `--radius-md`. Never a loading
   state: the store sheet is the feedback.
 - `PlanPicker` (`components/PlanPicker.tsx`). For: choosing one of two or
   three plans. A `radiogroup` of plan rows. Row states: unselected
   (`surface` fill, `border-strong` edge, name `fg-secondary`), selected
   (`bg` fill, 2px `accent` edge, name and price `fg`), pressed (scale
-  0.98). A row shows the name at `--text-base`, the billed price at
+  0.98), focused (2px `accent` ring outside the row, keyboard only). A row shows the name at `--text-base`, the billed price at
   `--text-lg`, the per-period price at `--text-xs` in `fg-tertiary`, and
-  an optional saving badge. Size: one, at least 64px tall, `--space-4`
+  an optional saving badge (`fg` text in a `border-strong` pill, never
+  accent-filled). Size: one, at least 64px tall, `--space-4`
   padding, `--space-3` between rows. Unpriced: name only, no price line, no
   badge.
 - `.link`: a quiet text action under the primary button (restore, terms),
