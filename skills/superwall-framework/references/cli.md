@@ -308,6 +308,21 @@ Assets over 32 kB are referenced from the app's asset host when the paywall
 is bound for that platform in `superwall.lock` — they are uploaded by
 `push`, so a new large asset is missing from a build until the next push —
 and inlined otherwise.
+
+From the superwall release after 2.8.3 the build also checks each dotted
+literal `t("a.b")` in a paywall's own folder against the default locale's
+merged catalog (flat, nested or mixed keys) and warns for each one it lacks:
+
+```
+paywalls/sale: t("sale.cta") in paywalls/sale/app/index.tsx:3 has no message in the default locale (en), so it renders as "sale.cta"
+```
+
+Add the message or fix the key before pushing. Literal copy
+(`t("Start free trial")`), keys without a dot, keys built at runtime and
+comment lines are not checked. A messages file the check cannot load gets
+one line instead, `paywalls/sale: could not load paywalls/sale/messages/en.ts
+to check its t() keys, so missing messages are not reported`: that means
+unchecked, not clean.
 The hosted studio's chat runs this at the end of every turn for its preview.
 
 ## `superwall push`
