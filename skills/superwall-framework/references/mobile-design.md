@@ -93,7 +93,7 @@ it.
 .close {                            /* layout chrome — absolute, already below the bar */
   position: absolute;
   top: 4px;
-  right: 16px;
+  inset-inline-end: 16px;
 }
 
 .footer {                           /* pinned CTA, last child of the page; sticks above the home indicator, content scrolls under the fade to the edge */
@@ -146,7 +146,7 @@ Android, and its top floor is the standard 24px status bar while cutout
 phones can run taller.
 
 **Tailwind**: the shell is `flex flex-1 flex-col`, chrome is
-`absolute top-1 right-4`, a pinned CTA is `sticky bottom-0 mt-auto`, and
+`absolute top-1 end-4`, a pinned CTA is `sticky bottom-0 mt-auto`, and
 chrome over a bleed reads the safe area as an arbitrary value:
 `top-[calc(var(--sw-safe-area-inset-top)+8px)]`. Do not reinvent the
 variables as theme tokens.
@@ -199,6 +199,12 @@ variables as theme tokens.
   paints the native backdrop in both schemes.
 - **Platform**: `data-sw-platform` / `data-sw-idiom` on `<html>`, switched
   by the studio's presets.
+- **Direction**: `lang` and `dir` on `<html>`, set by the provider from
+  the active locale (`dir="rtl"` for Arabic, Hebrew, Persian, Urdu).
+  Never set them yourself; style with logical properties
+  (`inset-inline-*`, `padding-inline-*`, `margin-inline-*`,
+  `border-inline-*`, `text-align: start`/`end`; Tailwind `start-*`,
+  `end-*`, `ps-*`, `pe-*`, `ms-*`, `me-*`) so the layout mirrors.
 - **Strings**: `messages/en.ts` through `useTranslation().t()`; no plural
   engine, so fork on the count with `Intl.PluralRules`.
 - **Covered pages**: `useIsFocused()` to pause video and timers.
@@ -238,6 +244,10 @@ done until every line passes.
       reduced-motion variant that cross-fades instead of moving.
 - [ ] Worst-case content renders cleanly: longest price, longest locale,
       a count of 1, no price at all.
+- [ ] Checked in a right-to-left locale (`ar`) in the studio's Locale
+      picker: close, back and chevrons mirror, text starts on the right,
+      and no `left`/`right`, `margin-left`, `padding-right` or
+      `text-align: left` is left in the stylesheet.
 - [ ] No loading state on the buy button; unpriced state designed;
       abandoned purchase handled.
 - [ ] Copy is store-neutral where the paywall ships to both stores, and
