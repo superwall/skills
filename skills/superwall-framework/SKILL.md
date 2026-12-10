@@ -96,6 +96,7 @@ web page inside an app.
 | --- | --- |
 | **Any onboarding, quiz, survey or multi-page funnel that asks questions — must-follow.** Every answer a typed user attribute (`useUserAttribute`) saved the moment it is given, one `next` for the buttons and `entry`, `replayStack` resuming at the first unanswered question of the user's branch, attribute naming, back and "Start over" after resuming | [references/onboarding-state.md](references/onboarding-state.md) |
 | **Any styling, and any change to the brand — must-follow.** Where the design system lives: `DESIGN.md`, the token prefixes in `design/tokens.css`, `design/base.css`, shared `@/components`, where a value belongs, the token-lint warning, shipping a design change with `publish --existing --source` | [references/design-system.md](references/design-system.md) |
+| **Making or changing the brand itself, and reviewing a screen against it — must-follow.** Deriving `DESIGN.md` and `design/tokens.css` from a site, Figma file, screenshot or App Store page; the defaults when there is no brand (one accent, the text ladder, 4px spacing, the type scale, one corner, contrast minimums, dark mode); components as contracts; the paywall choices (plan picker, price hierarchy, trial copy, one primary action); **the review checklist to run before showing any screen** | the **`design-system`** skill (install: `npx skills add https://github.com/superwall/skills --skill design-system --global --yes --agent claude-code universal --full-depth`); where its files go is [references/design-system.md](references/design-system.md) |
 | The layout system — the DOM the framework renders, what fixed / absolute / sticky resolve against, insets (config, variables, precedence, the floor table per device and presentation), scrolling, recipes, and the debugging order for "it's under the status bar" | [references/layout.md](references/layout.md) |
 | Mobile design craft — press feedback, hover gating, inputs and the keyboard, motion values, type, worst-case content, dark mode, platform conventions, the pre-ship audit. **Read it for every new screen, and especially when there is no design reference: its values are then the design.** | the **`mobile-design`** skill (install: `npx skills add https://github.com/superwall/skills --skill mobile-design --global --yes --agent claude-code universal --full-depth`); what the framework adds to it (the skeleton, insets, scrolling, its hooks) is [references/mobile-design.md](references/mobile-design.md) |
 | Writing the questions of an onboarding or web2app funnel — what to ask, in what order, the branching, the statements, which answers predict revenue | the **`onboarding-questions`** skill (install: `npx skills add https://github.com/superwall/skills --skill onboarding-questions --global --yes --agent claude-code universal --full-depth`) |
@@ -690,7 +691,11 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     after load, so key an email field on it
     (`<LinkAuthenticationElement key={email ?? ""} />`).
 15. **Build the design reference 1:1.** Add nothing it doesn't show;
-    effects (shadows, gradients) are design decisions, not defaults.
+    effects (shadows, gradients) are design decisions, not defaults. Read
+    `DESIGN.md` before building any surface and take every value from
+    `design/tokens.css`; when the project has no brand yet, make one with the
+    `design-system` skill first, and run its review checklist before showing
+    a screen.
 16. **The paywall is inset by default; never write `env()` and never
     `position: fixed`.** The framework's root box pads the whole paywall
     by the safe area, resolved per platform, screen and presentation

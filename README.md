@@ -75,6 +75,19 @@ and mutation commands.
   ```bash
   npx skills add https://github.com/superwall/skills --skill teleport --global --yes --agent claude-code universal --full-depth
   ```
+- `design-system`: Make and review the design system behind a set of
+  screens — the `DESIGN.md` that says the brand in words and the
+  `design/tokens.css` that holds its values. Derives both from a website,
+  Figma file, screenshot or App Store page with a fixed procedure, or starts
+  from opinionated defaults (one accent, a text ladder by role, 4px spacing,
+  a six-step type scale, one corner, contrast minimums, dark mode); writes
+  components as contracts; makes the paywall choices (plan picker, price
+  hierarchy, trial copy, one primary action); and runs a review checklist
+  before a screen is shown. The framework skill points at it for styling.
+  To install it by hand:
+  ```bash
+  npx skills add https://github.com/superwall/skills --skill design-system --global --yes --agent claude-code universal --full-depth
+  ```
 - `mobile-design`: Make a web screen feel native inside a phone app — press
   feedback, hover gating, inputs and the keyboard, motion with real easing
   and durations, size-aware type, worst-case content, dark mode, iOS vs
