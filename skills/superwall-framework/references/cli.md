@@ -331,7 +331,9 @@ Builds every paywall, versions the changed ones, and leaves production
 alone. Re-running with nothing changed is a no-op. Flags: `--id <id>`
 (limit, repeatable), `--platform <p>` (repeatable or comma-separated; limits the platforms),
 `--rename <old>=<new>`, `-m <note>`, `--overwrite-source` (replaces only the
-pushed paywalls' source — below; `publish` takes it too), `--source` (push
+pushed paywalls' source — below; `publish` takes it too), `--existing`
+(only paywalls and funnels already in `superwall.lock`; skips any it would
+create), `--source` (push
 the project source to every app, also those whose paywalls did not change:
 shared files such as the design system, and removing paywall folders
 deleted here and dropped from `superwall.lock`; see
