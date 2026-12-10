@@ -719,6 +719,22 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     never in a catalog: interpolate them (`"Subscribe · {price}"`) and
     guard on the value with a bare-key fallback. The scaffold starts this
     way; keep it that way (docs: `localization`).
+    A catalog may nest keys, write them flat and dotted, or mix both;
+    `t("sale.title")` finds either:
+
+    ```ts
+    export default { sale: { title: "A little gift", cta: "Claim" } };
+    export default { "sale.title": "A little gift", "sale.cta": "Claim" };
+    ```
+
+    Flat keys need the superwall release after 2.8.3; on 2.8.3 and older
+    write nested keys, because a flat one renders as the key. When a flat
+    and a nested entry match the same key, the flat one wins, and a
+    paywall's own catalog still overrides shared copy in either shape.
+    Read `superwall build`'s warnings before pushing: each dotted literal
+    `t("a.b")` with no message in the default locale is named with its
+    file and line, so add the message (or fix the key) instead of
+    shipping a page that shows `a.b`.
     Direction comes with the locale: from the superwall release after
     2.8.3 the provider sets `lang` and `dir` on `<html>` from the active
     locale and updates them when it changes, so Arabic, Hebrew, Persian
