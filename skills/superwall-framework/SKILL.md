@@ -719,6 +719,16 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     never in a catalog: interpolate them (`"Subscribe · {price}"`) and
     guard on the value with a bare-key fallback. The scaffold starts this
     way; keep it that way (docs: `localization`).
+    Direction comes with the locale: from the superwall release after
+    2.8.3 the provider sets `lang` and `dir` on `<html>` from the active
+    locale and updates them when it changes, so Arabic, Hebrew, Persian
+    and Urdu render `dir="rtl"`. Never add a hook or effect that writes
+    `document.documentElement.dir` or `lang`; it fights the provider. Style
+    with logical properties so the page mirrors: `inset-inline-start/end`,
+    `padding-inline-*`, `margin-inline-*`, `border-inline-*` and
+    `text-align: start/end` (Tailwind `start-*`, `end-*`, `ps-*`, `pe-*`,
+    `ms-*`, `me-*`, `text-start`, `text-end`), never `left`/`right`.
+    Check one right-to-left locale in the studio before shipping.
 20. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a
