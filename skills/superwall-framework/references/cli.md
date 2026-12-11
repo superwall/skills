@@ -168,10 +168,16 @@ sandbox build anyway, so they are pointless in a release.
 
 Three consequences for you, not the user:
 
-- **A preview asks a human for every outcome** — purchase, restore,
-  permission, callback. Nothing resolves on its own, so never claim a
-  purchase flow is verified from `superwall dev`; ask the user to click, or
-  verify on a pushed URL.
+- **A preview asks a human for every outcome.** A purchase opens a pay sheet
+  in the device frame: Apple Pay (a teleport page, or a web surface with
+  `checkout: "applePay"`), the App Store sheet on iOS, Google Play on
+  Android. Paying completes; closing it abandons. Apple Pay and the App
+  Store never fail; Google Play's sheet fails with its declining test card.
+  Stripe inside the iOS app, Stripe's embedded sheet and `custom|` products
+  ask Abandon / Fail / Complete in a toast, as do restore, permission and
+  callback. Nothing resolves on its own, so never claim a purchase flow is
+  verified from `superwall dev`; ask the user to pay or close the sheet (or
+  pick the toast outcome), or verify on a pushed URL.
 - **A screenshot needs a promoted version.** The studio's download button
   captures the published document, so it stays disabled until `promote` has
   made one live — a push alone is not enough. Never tell a user to expect a
