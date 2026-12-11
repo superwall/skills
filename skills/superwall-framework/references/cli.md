@@ -170,8 +170,9 @@ Three consequences for you, not the user:
 
 - **A preview asks a human for every outcome.** A purchase opens a pay sheet
   in the device frame: Apple Pay (a teleport page, or a web surface with
-  `checkout: "applePay"`), the App Store sheet on iOS, Google Play on
-  Android. Paying completes; closing it abandons. Apple Pay and the App
+  `checkout: "applePay"`; not when the surface's `checkout` is `sheet`, Apple
+  Pay is switched off, or the device is Android, which fall back to the
+  toast), the App Store sheet on iOS, Google Play on Android. Paying completes; closing it abandons. Apple Pay and the App
   Store never fail; Google Play's sheet fails with its declining test card.
   Stripe inside the iOS app, Stripe's embedded sheet and `custom|` products
   ask Abandon / Fail / Complete in a toast, as do restore, permission and
