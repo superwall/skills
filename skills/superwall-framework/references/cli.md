@@ -409,7 +409,8 @@ export default definePaywall({ platforms: ["web"], checkout: "sheet", products: 
   account has exactly one app of it, a prompt when it has several, an
   error when it has none. In CI, either bind once interactively or add
   `"web": "<app id>"` under `apps` yourself (`superwall apps list --json`
-  for ids) — the one hand edit the lock invites.
+  for ids: the app id from a project's `applications[]`, not the project
+  id) — the one hand edit the lock invites.
 - `--platform <p>` (or a bound app id) narrows push/promote/publish;
   `promote --version` needs it when the paywall is on several platforms.
 - Store products differ per store, so a shared slot takes one id per
