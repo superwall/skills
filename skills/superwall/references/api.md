@@ -53,6 +53,11 @@ organization (`organization: { id, name, member }` on each `--json` row). It
 includes organizations you aren't a member of but have opened through `--app`,
 `--project`, a dashboard link or a lock, marked `member: false`; they appear once opened. Never conclude "no access" from `apps list` alone: pass the app's id or
 dashboard link.
+The top-level `--json` rows are projects (`object: "project"`, `id` is the
+project id); app ids sit in each row's `applications[]`. Pass an app id to
+`apps get` and `--app`. `apps get <project id>` shows the project's app when it
+has exactly one, names each app id and platform when it has several, and says
+the project has no apps yet when it has none.
 
 **Agent contract:** always pass `--json` to resource, ASC, ASA, raw API, query,
 `bootstrap`, `whoami`, and `doctor` commands. JSON is the stable machine contract,
@@ -149,6 +154,8 @@ tree instead of the whole account.
 ```bash
 # Apps: an app is a platform of a project. Without --project a new project is spun
 # up for it; each project allows one app per platform.
+# --json returns the parent project plus top-level application_id and application
+# for the app just created, so there is no need to search applications[].
 superwall apps create --name "My App" --platform ios [--bundle-id com.acme.app] [--project <projectId> | --org <orgId>] --json
 
 # Entitlements: --app puts it on that app, so products on the same app can grant it
