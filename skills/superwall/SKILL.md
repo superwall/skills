@@ -167,6 +167,10 @@ the entire ASC API with a signed request (no `.p8`/JWT).
 the exact schema. Pass flat `-d` params - the proxy builds the JSON:API body and
 validates it, returning the precise fix if it's wrong. Never guess a body.
 
+Needs the Owner, Admin or (legacy) User role: Editor, Reader and Analyst get a
+403 naming `app_store_connect:proxy`, and reconnecting doesn't fix it; an Owner
+or Admin has to change the role.
+
 [Read the App Store Connect reference](references/asc.md).
 
 ```bash
@@ -206,6 +210,10 @@ with the credentials connected in the dashboard (no client secret or token).
 **Before any `asa <resource> create|update`, run `superwall asa docs <resource> <action>`**
 for Apple's exact fields and enums. Typed flags cover the common fields; `--body`
 sends a full payload. Never guess a body.
+
+Needs the Owner, Admin or (legacy) User role: Editor, Reader and Analyst get a
+403 naming `apple_search_ads:proxy`, and reconnecting doesn't fix it; an Owner
+or Admin has to change the role.
 
 [Read the Apple Search Ads reference](references/asa.md).
 

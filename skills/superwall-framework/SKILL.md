@@ -138,7 +138,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Built-in + custom transitions, bottom sheets | `transitions` |
 | Message catalogs, t(), locales | `localization` |
 | Preload, entry animations, SDK events, dark mode | `lifecycle` |
-| Images, video, fonts, Lottie/Rive, app-bundled local resources (`useLocalResource`) | `assets` |
+| Images, video, fonts, Lottie/Rive, app-bundled local resources (`useLocalResource`), per-locale images (principle 19) | `assets` |
 | close/openUrl/permissions/callbacks (`setUserAttributes` is deprecated: `useUserAttribute`) | `actions` |
 | `useUserAttribute` / `readAttribute`, parsers | `hooks` |
 | The messages a paywall exchanges with its host, hosting one yourself | `host-protocol` |
@@ -766,6 +766,28 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     under `[dir="rtl"]` the same with `--sw-safe-area-inset-left`
     ([references/layout.md](references/layout.md)). Check one
     right-to-left locale in the studio before shipping.
+    Images that differ per locale are named by the locale: a folder
+    named after a catalog locale (`assets/de/pager-1.jpg`) or a locale
+    suffix (`pager-1.de.jpg`), each locale with its own
+    `messages/<locale>.ts`, and the page picks the image by
+    `useTranslation().locale`:
+
+    ```tsx
+    import en from "@/assets/pager-1.en.jpg";
+    import de from "@/assets/pager-1.de.jpg";
+
+    const pager: Record<string, string> = { en, de };
+    const { t, locale } = useTranslation();
+    <img src={pager[locale] ?? en} alt={t("pager.one")} />;
+    ```
+
+    From the superwall release after 2.8.4 the route warmer then
+    preloads only the active locale's images (plus untagged ones) and
+    warms the new locale's after `setLocale`; on 2.8.4 and older every
+    locale's images warm. A folder or suffix that is not a catalog
+    locale is no tag. Never put per-locale images in neutral names like
+    `assets/pager/1-de-v2.jpg`: each user then downloads every locale's
+    images.
 20. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a

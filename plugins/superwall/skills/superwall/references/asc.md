@@ -6,6 +6,17 @@ JSON:API request bodies from flat params and validates them against Apple's own
 OpenAPI spec before anything reaches App Store Connect. This lets an agent create
 and manage subscriptions, IAPs, prices, and offers directly.
 
+## Who can use it
+
+`superwall asc` and its MCP tools (`asc_*`) need the Owner, Admin or (legacy)
+User role in the organization: only those roles hold the
+`app_store_connect:proxy` scope. Editor, Reader and Analyst get a 403 naming
+that scope, from the CLI and the MCP connector alike. It is a role
+requirement, not an OAuth or consent setting: reconnecting the connector or
+signing in again changes nothing. An Owner or Admin has to change the person's
+role, or run the command themselves. An API key works only when
+`app_store_connect:proxy` was picked when the key was created.
+
 ## Docs access — do this before every write
 
 Never guess a request body. Before any `asc post` / `asc patch` / `asc delete`
