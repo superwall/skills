@@ -5,6 +5,12 @@ Apple keys, where Apple sends its purchase events, and which revenue source the
 dashboard counts. Each is one command that does one thing. This file is the order to run
 them in and what to do with each answer.
 
+The `superwall asc` steps (and their `asc_*` MCP tools) need the Owner, Admin
+or (legacy) User role in the organization. Editor, Reader and Analyst get a
+403 naming `app_store_connect:proxy`; reconnecting or signing in again changes
+nothing, so ask an Owner or Admin to change the role or run the step
+([who can use it](asc.md#who-can-use-it)).
+
 - [ ] Confirm the app (`superwall apps list --json`) and use `--app <id>` on every command
 - [ ] Make sure it has the right bundle ID (step 6), found in the project, before anything else
 - [ ] Look at what is saved before changing anything

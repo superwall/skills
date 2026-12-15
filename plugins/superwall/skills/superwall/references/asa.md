@@ -8,6 +8,17 @@ the `X-AP-Context` header — nothing to manage locally. This lets an agent read
 and manage campaigns, ad groups, keywords, ads, creatives, budgets and reports
 directly.
 
+## Who can use it
+
+`superwall asa` and its MCP tools (`asa_*`) need the Owner, Admin or (legacy)
+User role in the organization: only those roles hold the
+`apple_search_ads:proxy` scope. Editor, Reader and Analyst get a 403 naming
+that scope, from the CLI and the MCP connector alike. It is a role
+requirement, not an OAuth or consent setting: reconnecting the connector or
+signing in again changes nothing. An Owner or Admin has to change the person's
+role, or run the command themselves. An API key works only when
+`apple_search_ads:proxy` was picked when the key was created.
+
 ## Which app
 
 Credentials are per Superwall app (iOS). The CLI picks the one connected app
