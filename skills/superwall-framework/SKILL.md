@@ -210,48 +210,51 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    The shape every buy button has, all three outcomes handled:
 
    ```tsx
-   const result = await purchase("annual", { surface: "hero_cta" });
+   const result = await purchase("annual", { origin: "hero_cta" });
    if (result.status === "completed") haptics.success();           // the SDK dismisses (postPurchase)
    else if (result.status === "failed") setNotice(t("purchase.failed")); // iOS only; say so, keep the button
    // abandoned: the user closed the store sheet — nothing changes, nothing is said
    ```
 
-   **Every buy button names its surface.** Give each place a shopper can
-   buy one stable snake_case `surface`, named after where it sits on the
+   **Every buy button names its origin.** Give each place a shopper can
+   buy one stable snake_case `origin`, named after where it sits on the
    screen (`hero_cta`, `plan_picker`, `sticky_footer`, `exit_offer`), and
    reuse that name wherever the same place renders: it is how the
    analytics tell which button converted. Set it on whatever starts the
    purchase:
 
-   | Entry point | Surface |
+   | Entry point | Origin |
    | --- | --- |
-   | `purchase()` | `purchase(product, { surface: "hero_cta" })` |
-   | `<PurchaseButton>` of a checkout form | `<PurchaseButton surface="plan_picker">` |
-   | `<StripeCheckout>` (every submit of its form) | `<StripeCheckout surface="checkout_form">` |
-   | `useCheckout().submit()` | `submit({ surface: "checkout_form" })` |
-   | custom store checkout the page shows itself | `useCustomCheckout().create(product, { surface })` |
-   | a custom button whose handler you can't change | `data-surface="sticky_footer"` on it or an ancestor |
+   | `purchase()` | `purchase(product, { origin: "hero_cta" })` |
+   | `<PurchaseButton>` of a checkout form | `<PurchaseButton origin="plan_picker">` |
+   | `<StripeCheckout>` (every submit of its form; a button's own wins) | `<StripeCheckout origin="checkout_form">` |
+   | `useCheckout().submit()` | `submit({ origin: "checkout_form" })` |
+   | custom store checkout the page shows itself | `useCustomCheckout().create(product, { origin })` |
+   | a custom button whose handler you can't change | `data-origin="sticky_footer"` on it or an ancestor |
 
    Every purchase then posts `sw_purchase_start` and one of
    `sw_purchase_complete`, `sw_purchase_abandon` or `sw_purchase_fail` as
    custom placements the SDK already tracks (iOS and Android alike, and on
    to the app's analytics through `handleSuperwallEvent`), with the params
-   `surface`, `surface_source`, `product_id`, `route` (the current route
-   name), `checkout` (`store`, `sheet`, `apple_pay`, `hosted`, `elements`,
-   `teleport`, `teleport_in_app_fallback`, `teleport_hand_off`,
-   `custom_store`) and, on a failure, `reason`. Without an explicit
-   surface the framework falls back, in order, to the nearest
-   `data-surface` of the element tapped in the last second
-   (`surface_source: "data_attribute"`), `<productId>_abandon` within two
-   minutes of an abandon (`abandon_follow_up`), the tapped button's text
-   (`button_text`), then the route (`route`). Button text changes with
-   every locale and copy test and may carry what the label shows, so
-   always set the surface explicitly; the fallbacks are a safety net.
-   superwall's own wallet buttons are named for you (`express_checkout`).
-   The `sw_` prefix is superwall's: never name a custom placement or a
-   campaign trigger `sw_…`. `surface` needs superwall newer than 2.9.0;
-   on an older version a `data-surface` attribute is harmless and does
-   nothing, and the `surface` option is a type error, so check the
+   `origin`, `origin_source` (`explicit`, `framework`, `data_attribute`,
+   `button_text`, `route`), `product_id`, `route` (the current route
+   name) and `checkout` (`store`, `sheet`, `apple_pay`, `hosted`,
+   `elements`, `teleport`, `teleport_in_app_fallback`,
+   `teleport_hand_off`, `custom_store`); plus `opened_by` when a purchase
+   came off a teleport, `abandon_reason` on a teleport's abandon, and
+   `reason` on a failure. A custom store product bought through
+   `purchase()` posts none. Without an explicit origin the framework
+   takes, in order, the nearest `data-origin` of the element tapped in the
+   last second, the tapped button's text or `aria-label`, then the route.
+   Button text changes with every locale and copy test and may carry what
+   the label shows, so always set the origin explicitly; the fallbacks are
+   a safety net. superwall names its own buttons for you
+   (`express_checkout` for a wallet in a `<StripeCheckout>` express row,
+   and the teleport waiting screen's in the `teleport` skill). The `sw_`
+   prefix is superwall's: never name a custom placement, a campaign
+   trigger or an origin `sw_…`. `origin` needs superwall 2.10.0 or newer;
+   on an older version a `data-origin` attribute is harmless and does
+   nothing, and the `origin` option is a type error, so check the
    project's version before writing it.
 
    **Why a payment failed.** A failed Stripe purchase resolves
@@ -307,7 +310,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    const { purchase, failure } = usePurchase({
      onFailure: (failed) => track("payment_failed", { reason: failed.reason }),
    });
-   const result = await purchase("annual", { surface: "plan_picker" });
+   const result = await purchase("annual", { origin: "plan_picker" });
    if (result.status === "failed" && "failure" in result && result.failure)
      setNotice(t(`failure.${result.failure.reason}`)); // one string per reason, unknown included
    ```
@@ -406,9 +409,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
      if (applePay.available) prefetch(reference, { checkout: "applePay" });
    }, [applePay.available, prefetch, reference]);
    return applePay.product.status === "ready" ? (
-     <button onClick={() => purchase(reference, { checkout: "applePay", surface: "apple_pay_cta" })}>Apple Pay</button>
+     <button onClick={() => purchase(reference, { checkout: "applePay", origin: "apple_pay_cta" })}>Apple Pay</button>
    ) : (
-     <button onClick={() => purchase(reference, { checkout: "sheet", surface: "card_cta" })}>Pay with card</button>
+     <button onClick={() => purchase(reference, { checkout: "sheet", origin: "card_cta" })}>Pay with card</button>
    );
    ```
 3. **Entry animations key off `paywall_open`, never mount** — the SDK
@@ -668,7 +671,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
 
     ```tsx
     const { returnToApp } = useTeleport();
-    const result = await purchase("web", { surface: "teleport_page_cta" });
+    const result = await purchase("web", { origin: "teleport_page_cta" });
     if (result.status === "completed") haptics.success();
     else if (result.status === "failed") setNotice(t("purchase.failed")); // say so, keep the button
     else {
@@ -709,7 +712,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     const back = useTeleport({ onReturnData: (data) => console.info("back from the page", data) });
     const failure = back.status === "waiting" ? back.failure : undefined;
     if (failure?.reason === "insufficient_funds" || failure?.reason === "card_declined") {
-      // show a store product (purchase("annual", { surface: "declined_fallback" })) or Apple Pay; `unknown` says only that it failed
+      // show a store product (purchase("annual", { origin: "declined_fallback" })) or Apple Pay; `unknown` says only that it failed
     }
     ```
 
@@ -875,9 +878,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
       const { status, amounts } = useCheckout();
       const { purchase } = usePurchase();
       if (status === "unavailable")
-        return <button onClick={() => void purchase(product, { surface: "checkout_form" })}>{t("cta.subscribe")}</button>;
+        return <button onClick={() => void purchase(product, { origin: "checkout_form" })}>{t("cta.subscribe")}</button>;
       return (
-        <PurchaseButton surface="checkout_form">
+        <PurchaseButton origin="checkout_form">
           {status === "paying" ? t("cta.paying") : amounts?.trialDays ? t("cta.trial") : t("cta.subscribe")}
         </PurchaseButton>
       );

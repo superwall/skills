@@ -89,7 +89,7 @@ const Summary = ({ product }: { product: Plan }) => {
   return (
     <>
       {failure ? <p role="status">{failure.message ?? "Your payment was declined."}</p> : null}
-      <PurchaseButton className="button" surface="checkout_form">
+      <PurchaseButton className="button" origin="checkout_form">
         {status === "paying" ? "Paying…" : label}
       </PurchaseButton>
     </>
@@ -101,7 +101,7 @@ const Summary = ({ product }: { product: Plan }) => {
 const PlainPurchase = ({ product }: { product: Plan }) => {
   const { purchase } = usePurchase();
   return (
-    <button className="button" onClick={() => void purchase(product, { surface: "checkout_form" })}>
+    <button className="button" onClick={() => void purchase(product, { origin: "checkout_form" })}>
       Subscribe
     </button>
   );
@@ -158,7 +158,7 @@ re-prices the form and Stripe's fields keep what was typed.
 | `email`          | The shopper's email from the paywall's own field. Pass `""` while it is empty. Default: see [The email](#the-email).                                                     |
 | `stripeMetadata` | Metadata set on the Stripe subscription. Default: none.                                                                                                                  |
 | `postPurchase`   | What happens after the purchase, as for `purchase()`. Default: the paywall's config.                                                                                      |
-| `surface`        | The snake_case surface every submit of this form reports in the `sw_purchase_*` placements, unless the `<PurchaseButton>` or `submit({ surface })` names its own. Default: the tapped button's `data-surface`, then its text, then the route. Needs superwall newer than 2.9.0. |
+| `origin`         | The snake_case origin every submit of this form reports in the `sw_purchase_*` placements, unless the `<PurchaseButton>` or `submit({ origin })` names its own. Default: the tapped button's `data-origin`, then its text or `aria-label`, then the route. Needs superwall 2.10.0 or newer. |
 | `onStart`, `onSubmit`, `onComplete`, `onAbandon`, `onFailure` | `usePurchase`'s callbacks, fired for this form's purchases only. See [Events](#events).                                                    |
 | `children`       | The form: Stripe's elements from `superwall/checkout/stripe`, a `<PurchaseButton>`, any UI of the paywall's.                                                               |
 
@@ -180,7 +180,7 @@ Read it from any component inside `<StripeCheckout>`; outside one it throws.
 | `product`   | The product the form sells. Absent when the paywall has no such product.                                                              |
 | `amounts`   | `CheckoutAmounts`, absent until the price loads: `currency` (lowercase ISO), `dueNow`, `recurring` (after any discount), `interval`, `intervalCount`, `trialDays?`, `discount?` |
 | `canSubmit` | `status === "ready"`                                                                                                                  |
-| `submit()`  | Pays with what the shopper entered. Resolves a `CheckoutSubmitResult`. `submit({ surface })` names the surface for this payment.     |
+| `submit()`  | Pays with what the shopper entered. Resolves a `CheckoutSubmitResult`. `submit({ origin })` names the origin for this payment.        |
 | `failure`   | `CheckoutFailure` of the last payment, cleared when the next starts.                                                                  |
 
 Amounts are in the currency's minor units, and not every currency has two
@@ -230,7 +230,7 @@ paying, the payment is refused before any charge with `reason: "unknown"`,
 while it pays, with `data-status` set to `status` and `aria-busy` while
 paying, so CSS can style each state. Every other prop goes to the button;
 `onClick` runs first and `event.preventDefault()` stops the payment.
-`surface` names the place in the `sw_purchase_*` placements; give every
+`origin` names the place in the `sw_purchase_*` placements; give every
 `<PurchaseButton>` one, the same name wherever that place renders. It
 shows nothing for an `incomplete` result. A paywall with its own email box
 pays from its own button instead and shows the result's `error.message`:
@@ -249,7 +249,7 @@ const PayButton = ({ label }: { label: string }) => {
         disabled={!canSubmit}
         onClick={async () => {
           setProblem(undefined);
-          const result = await submit({ surface: "checkout_form" });
+          const result = await submit({ origin: "checkout_form" });
           if (result.status === "incomplete") setProblem(result.error.message);
         }}
       >
@@ -366,7 +366,7 @@ Elements are plain components: put them in any order, around any UI.
     const { product: wallet } = useApplePay(product);
     const { purchase } = usePurchase();
     return wallet.status === "ready" ? (
-      <button className="apple-pay" onClick={() => void purchase(product, { checkout: "applePay", surface: "apple_pay_cta" })} />
+      <button className="apple-pay" onClick={() => void purchase(product, { checkout: "applePay", origin: "apple_pay_cta" })} />
     ) : null;
   };
 
@@ -377,7 +377,7 @@ Elements are plain components: put them in any order, around any UI.
     />
     <LinkAuthenticationElement />
     <PaymentElement options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" } }} />
-    <PurchaseButton surface="checkout_form">Subscribe</PurchaseButton>
+    <PurchaseButton origin="checkout_form">Subscribe</PurchaseButton>
   </StripeCheckout>
   ```
 
@@ -422,9 +422,10 @@ native SDK gets the matching `stripe_checkout_*` messages, so a
 
 A card form never fires `onAbandon`. The callbacks don't say which method
 paid; the `sw_purchase_*` placements do, in `checkout` (`elements` for the
-form, `apple_pay` for superwall's wallet button) and in `surface`, which is
-`express_checkout` for a wallet in the express row and whatever the form's
-`surface` names for everything else.
+form and for a wallet in the express row, `apple_pay` for superwall's
+wallet button) and in `origin`, which is `express_checkout` for a wallet in
+the express row and the button's or the form's `origin` for everything
+else.
 
 ## Migrating an existing Stripe checkout
 

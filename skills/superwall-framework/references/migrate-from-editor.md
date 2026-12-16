@@ -64,7 +64,7 @@ is whichever slot the selection state points at.
 
 | Editor action (`"type"` in the store) | Framework |
 | --- | --- |
-| `purchase` (`by-index` / `by-selected`) | `usePurchase().purchase(reference, { surface })`, one snake_case surface per element that carries the action, named after where it sits (`hero_cta`, `sticky_footer`); two buttons on one page never share a surface. `by-selected` reads your selection state. `onPurchase` follow-ups become code after `await purchase()` resolves `completed`. A Purchase action set to replace the user's Google Play subscription becomes `purchase(reference, { replacement: { mode } })` with the same mode (`"default"`, `"charge_prorated"` or `"charge_full_price"`) |
+| `purchase` (`by-index` / `by-selected`) | `usePurchase().purchase(reference, { origin })`, one snake_case origin per element that carries the action, named after where it sits (`hero_cta`, `sticky_footer`); two buttons on one page never share an origin. `by-selected` reads your selection state. `onPurchase` follow-ups become code after `await purchase()` resolves `completed`. A Purchase action set to replace the user's Google Play subscription becomes `purchase(reference, { replacement: { mode } })` with the same mode (`"default"`, `"charge_prorated"` or `"charge_full_price"`) |
 | `restore` | `useActions().restore()` |
 | `close` | `useActions().close()` |
 | `open-url` | `useActions().openUrl(url)` |
