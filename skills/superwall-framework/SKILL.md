@@ -788,6 +788,19 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     locale is no tag. Never put per-locale images in neutral names like
     `assets/pager/1-de-v2.jpg`: each user then downloads every locale's
     images.
+    Import images and videos at full quality and leave their size to the
+    build: from the superwall release after 2.10.0, `build`, `push` and
+    `publish` scale and re-encode oversized ones in their own format
+    and print `Optimized N assets · before → after`
+    ([references/cli.md](references/cli.md#superwall-build)). Never
+    compress, resize or convert an asset by hand to save size; the one
+    exception is a large GIF, which the build leaves alone and warns
+    about, so convert it to MP4 or WebP. Video needs `ffmpeg` on the
+    machine that pushes: when a user's CI pushes a paywall with video,
+    install it there (`apt-get install -y ffmpeg`), or push warns
+    `Couldn't optimize <file>: ffmpeg isn't installed. The original
+    ships.` Use `--skip-asset-optimization` only when the user asks to
+    ship assets byte-for-byte.
 20. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a
