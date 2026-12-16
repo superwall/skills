@@ -153,12 +153,18 @@ export default function Plan() {
   const product = getProduct(reference);
 
   return (
-    <button type="button" onClick={() => void purchase(reference)}>
+    <button type="button" onClick={() => void purchase(reference, { surface: "plan_cta" })}>
       {product?.variables.price ? `Subscribe for ${product.variables.price}` : "Subscribe"}
     </button>
   );
 }
 ```
+
+Give every buy button its own snake_case `surface` (the
+`superwall-framework` skill, principle 2): the `sw_purchase_*` placements
+carry it with `checkout` (`teleport` for the trip to the web, `store` in
+the app), so the analytics tell which button sent the shopper to the web
+and which one converted.
 
 ## Where to go next
 

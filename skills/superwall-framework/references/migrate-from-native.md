@@ -67,7 +67,7 @@ and hold to the localization rule in `SKILL.md` (every string through
 
 | The screen did | The surface does |
 | --- | --- |
-| a purchase | `usePurchase()` with the slot from `config.ts` |
+| a purchase | `usePurchase()` with the slot from `config.ts`: `purchase(slot, { surface: "hero_cta" })`, one snake_case surface per buy button, named after where it sits on the screen |
 | a restore | `useActions().restore()` |
 | opened a URL, the App Store included | `useActions().openUrl(url)` |
 | asked for a store review | `useActions().requestStoreReview()` |
@@ -166,7 +166,10 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
       the framework starter's.
 - [ ] One route per screen state that was a separate view; a single
       screen is `app/index.tsx` alone. Every control becomes the hook call
-      the brief's action table names; anything the app did after the
+      the brief's action table names, and each buy button its own
+      snake_case `surface` (`hero_cta`, `plan_picker`, `sticky_footer`), so
+      the `sw_purchase_*` placements tell which one converted; never name
+      a custom placement `sw_…`. Anything the app did after the
       screen (routing, refreshing) is not yours — the screen closes and
       the app's placement handler continues.
 - [ ] Every string through messages, even for one language: the copy in
