@@ -158,7 +158,7 @@ const deal = applied ? getDiscountedProduct("webAnnual") : undefined;
 
 <input value={code} onChange={(event) => setCode(event.target.value)} />;
 <button type="button" onClick={() => void redeem(code)}>Apply</button>;
-<button type="button" onClick={() => void purchase("webAnnual")}>
+<button type="button" onClick={() => void purchase("webAnnual", { origin: "discount_cta" })}>
   {deal?.applies ? `${deal.discountedPrice} (was ${deal.price})` : "Subscribe"}
 </button>;
 ```
@@ -197,7 +197,7 @@ In the app, `useTeleport()` reads what came back while `status ===
 const back = useTeleport({ onReturnData: (data) => console.info("back from the page", data) });
 const offer = back.status === "waiting" ? back.data?.offer : undefined;
 const failure = back.status === "waiting" ? back.failure : undefined;
-// offer === "app_store": show purchase("annual"); failure: say what happened
+// offer === "app_store": show purchase("annual", { origin: "declined_fallback" }); failure: say what happened
 ```
 
 `returnToApp()` resolves `"opened"`, `"cancelled"` (the shopper tapped
@@ -227,13 +227,17 @@ useTeleport({
 // app/offer.tsx
 const price = getProduct("annualOffer")?.variables.price;
 
-<button type="button" onClick={() => void purchase("annualOffer")}>
+<button type="button" onClick={() => void purchase("annualOffer", { origin: "cancel_offer" })}>
   {price ? `Stay in the app: ${price} for the first year` : "Stay in the app"}
 </button>;
 ```
 
 `customPlacement(name)` fires a placement the SDK reports like any other,
 so the user can count it, and aim a campaign at it, in the dashboard.
+Never name one `sw_…`: that prefix is superwall's own. Its `sw_purchase_*`
+placements already report the cancel itself (an abandon with origin
+`sw_teleport_cancel` and `abandon_reason: "cancel"`) and this offer's
+purchase as `cancel_offer`.
 `useTeleport({ onOpen, onReturn, onComplete })` are there for the other
 moments; an unpaid return resolves the `purchase()` as `abandoned`.
 
@@ -257,7 +261,7 @@ export function WaitingScreen() {
       <p>Finish in Safari. Your plan is waiting there.</p>
       <button type="button" onClick={teleport.open}>Open Safari again</button>
       {fallback && price ? (
-        <button type="button" onClick={() => void purchase(fallback)}>
+        <button type="button" onClick={() => void purchase(fallback, { origin: "teleport_fallback_cta" })}>
           Pay {price} in the app instead
         </button>
       ) : null}
@@ -279,7 +283,7 @@ that product, so the web page can promise it:
 ```tsx
 const applePay = useApplePay("webAnnual");
 
-<button type="button" onClick={() => void purchase("webAnnual")}>
+<button type="button" onClick={() => void purchase("webAnnual", { origin: "apple_pay_cta" })}>
   {applePay.product.status === "ready" ? "Pay with Apple Pay" : "Continue to payment"}
 </button>;
 ```
@@ -318,7 +322,7 @@ const reference = tapped ?? "webAnnual";
 
 <button
   type="button"
-  onClick={() => void purchase(reference, { stripeMetadata: { experiment: "teleport-early", variant: "b" } })}
+  onClick={() => void purchase(reference, { origin: "hero_cta", stripeMetadata: { experiment: "teleport-early", variant: "b" } })}
 >
   Subscribe
 </button>;
