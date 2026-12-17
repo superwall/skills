@@ -86,6 +86,31 @@ superwall asc post /v1/subscriptionOfferCodes -d name=Winback \
   -d 'included:=[{"type":"subscriptionOfferCodePrices","id":"${p1}","relationships":{"territory":{"data":{"type":"territories","id":"USA"}},"subscriptionPricePoint":{"data":{"type":"subscriptionPricePoints","id":"<pricePointId>"}}}}]'
 ```
 
+### One-time-use offer codes come back as CSV
+
+Create a batch with `asc post /v1/subscriptionOfferCodeOneTimeUseCodes` (or
+`/v1/inAppPurchaseOfferCodeOneTimeUseCodes` for an IAP); `superwall asc docs
+<path> post` lists its fields. Apple's schema types `numberOfCodes` as a plain
+integer, but App Store Connect accepts 500 to 25,000 codes per batch (10 to
+10,000 for sandbox codes), and at most 1 million offer codes per app per
+quarter. Apple may take only certain steps inside that range; a refused count
+comes back as a 409 whose detail names what it accepts. A custom code's
+redemption limit goes up to 25,000. For more codes, create another batch.
+
+Read the codes from the batch's `values`. Apple answers that path only as
+`text/csv`, so `asc get` asks for CSV and prints it as-is; under `--json` and
+MCP `asc_get` it returns `{ "content_type": "text/csv", "body": "<csv>" }`:
+
+```bash
+superwall asc get /v1/subscriptionOfferCodeOneTimeUseCodes/<id>/values > codes.csv
+superwall asc get /v1/inAppPurchaseOfferCodeOneTimeUseCodes/<id>/values --json
+```
+
+This needs a CLI newer than 2.10.0: older ones ask for JSON and Apple answers
+406 `NOT_ACCEPTABLE`. `asc get /v1/financeReports` and `/v1/salesReports`
+are refused before anything is sent: Apple answers them only as gzip, and
+`asc get` reads only JSON and text.
+
 ### Relationship endpoints
 
 On a `/relationships/<name>` path, pass the related id as `-d id=<id>` (the
