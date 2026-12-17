@@ -67,12 +67,19 @@ what Superwall holds.
 
 ```bash
 superwall products storekit --project <id> --out Superwall.storekit --json
+superwall products storekit --project <id> --out Superwall.storekit --consumable <identifier> --json
 ```
 
 Writes each App Store product with its Superwall price, read in its currency's minor units
 (399 USD is 3.99). Auto-renewable subscriptions go in one `Subscriptions` group with their
-period, and their free or paid trial as the introductory offer; one-time products are written
-as NonConsumable. Products of another store (Play, Stripe, custom), with no price, or with no
+period, and their free or paid trial as the introductory offer. Superwall products have no
+consumable flag, so every one-time product is written as NonConsumable unless you name its
+identifier with `--consumable` (repeatable, one per product): that writes it as
+`"type": "Consumable"`, so a coin or credit pack can be bought again and again in a local
+StoreKit test. Ask the user which one-time products are consumables rather than guessing. An
+identifier that is not an exported one-time App Store product stops the command with no file
+written. If `superwall products storekit --help` does not list `--consumable`, run
+`superwall upgrade` first. Products of another store (Play, Stripe, custom), with no price, or with no
 identifier are left out and named in a warning. Price one with
 `superwall products update <id> --price '{"amount":<minor units>,"currency":"USD"}'`, where
 `<id>` is its Superwall product id, then export again.
