@@ -153,12 +153,33 @@ export default function Plan() {
   const product = getProduct(reference);
 
   return (
-    <button type="button" onClick={() => void purchase(reference)}>
+    <button type="button" onClick={() => void purchase(reference, { origin: "plan_cta" })}>
       {product?.variables.price ? `Subscribe for ${product.variables.price}` : "Subscribe"}
     </button>
   );
 }
 ```
+
+Give every buy button its own snake_case `origin` (the
+`superwall-framework` skill, principle 2): the `sw_purchase_*` placements
+carry it with `checkout` (`teleport` for the trip to the web, `store` in
+the app), so the analytics tell which button sent the shopper to the web
+and which one converted. superwall names the waiting screen's buttons
+itself, with `opened_by` set to the origin of the button that opened the
+teleport:
+
+| On the waiting screen | What the placements report |
+| --- | --- |
+| Continue | nothing new: it reopens the same purchase |
+| Cancel | the teleport's abandon, origin `sw_teleport_cancel`, `abandon_reason: "cancel"` |
+| Pay in app | the teleport's abandon (`paid_in_app`), then a purchase of its own: origin `sw_teleport_pay_in_app`, `checkout: "teleport_in_app_fallback"` |
+| a buy button of yours | the teleport's abandon (`handed_off`), then a purchase of its own: the button's origin, `checkout: "teleport_hand_off"` |
+
+Every other teleport abandon keeps the opening button's origin and says
+why in `abandon_reason`: `returned_unpaid` (back in the app unpaid after
+the grace period, or in Studio back to the app or the paywall closed),
+`expired` (expired or timed out), `replaced` (another route's teleport
+took over) or `offer_changed` (the trial offer changed and couldn't move).
 
 ## Where to go next
 

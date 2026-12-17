@@ -129,7 +129,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Declaring products, reading variables, the three price rules | `products` |
 | `purchase()` outcomes, restore, the two channels | `purchases` |
 | Introductory-offer eligibility forking (`useIntroductoryOffer`), reminder notifications | `trials` |
-| Selling on the web (the sheet needs keys from the Superwall Stripe app, principle 23) — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
+| Selling on the web (the sheet needs keys from the Superwall Stripe app, principle 24) — modes (a custom form in `elements` mode is [references/elements-checkout.md](references/elements-checkout.md)), prefetch, the Stripe sheet, hosted checkout, promotion codes (`useDiscount`), the shopper's email, after the purchase (`postPurchase`, `useCheckoutRedemption`), `stripeMetadata`, managed payments (Apple Pay stays, in Stripe's sheet), the Apple Pay domain in Stripe (confirm with the human), blocking prepaid cards (`prepaidCards`), Apple Pay availability on every host (`useApplePay`, `checkApplePay`, `examples/apple-pay`); a Stripe product inside an iOS app (app to web: always hosted checkout, priced from the dashboard at push) | `web-checkout`, `products` |
 | Custom store products (external purchase controller, custom-store Stripe products) — declared by identifier, pushed with the dashboard's store; on a hosted web paywall `purchase()` opens the store's checkout itself | `products`, `web-checkout` |
 | Continuing a flow on the web (teleport: `teleport: true` or `{ route, fallbacks, completion, … }`, `router.push(route, { teleport: true })` and `{ teleport: false }` to stay in the app, the Apple Pay gate (`useApplePay().available`), prefetch, the teleport screen, `useTeleport`'s typed status, returning to the app with `returnToApp({ data })` and its `"opened" \| "cancelled" \| "no_app"` result, the page's `failure` and `data` back in the app, `onReturnData`) | `teleport` |
 | Setting up an app-to-web flow or experiment end to end (start in the iOS app, pay on the web with Apple Pay): the recommended setup, the Apple Pay gate, fallbacks, A/B tests by paywall | the `teleport` skill, then `teleport` |
@@ -138,7 +138,7 @@ curl -sL https://superwall.com/docs/framework/{page}.md      # one page
 | Built-in + custom transitions, bottom sheets | `transitions` |
 | Message catalogs, t(), locales | `localization` |
 | Preload, entry animations, SDK events, dark mode | `lifecycle` |
-| Images, video, fonts, Lottie/Rive, app-bundled local resources (`useLocalResource`), per-locale images (principle 19) | `assets` |
+| Images, video, fonts, Lottie/Rive, app-bundled local resources (`useLocalResource`), per-locale images (principle 19), automatic size optimization (principle 20) | `assets` |
 | close/openUrl/permissions/callbacks (`setUserAttributes` is deprecated: `useUserAttribute`) | `actions` |
 | `useUserAttribute` / `readAttribute`, parsers | `hooks` |
 | The messages a paywall exchanges with its host, hosting one yourself | `host-protocol` |
@@ -164,7 +164,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    `completed | abandoned | failed`. React to the awaited result; treat
    abandoned as an outcome. Never put the buy button in a loading state.
    The one exception is the `<PurchaseButton>` of an `elements` checkout
-   form (rule 22): a card payment opens no store sheet, so the button
+   form (rule 23): a card payment opens no store sheet, so the button
    disables itself while paying and its label says so
    (`useCheckout().status === "paying"`).
    A store purchase through the SDK resolves `failed` with
@@ -210,11 +210,52 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    The shape every buy button has, all three outcomes handled:
 
    ```tsx
-   const result = await purchase("annual");
+   const result = await purchase("annual", { origin: "hero_cta" });
    if (result.status === "completed") haptics.success();           // the SDK dismisses (postPurchase)
    else if (result.status === "failed") setNotice(t("purchase.failed")); // iOS only; say so, keep the button
    // abandoned: the user closed the store sheet — nothing changes, nothing is said
    ```
+
+   **Every buy button names its origin.** Give each place a shopper can
+   buy one stable snake_case `origin`, named after where it sits on the
+   screen (`hero_cta`, `plan_picker`, `sticky_footer`, `exit_offer`), and
+   reuse that name wherever the same place renders: it is how the
+   analytics tell which button converted. Set it on whatever starts the
+   purchase:
+
+   | Entry point | Origin |
+   | --- | --- |
+   | `purchase()` | `purchase(product, { origin: "hero_cta" })` |
+   | `<PurchaseButton>` of a checkout form | `<PurchaseButton origin="plan_picker">` |
+   | `<StripeCheckout>` (every submit of its form; a button's own wins) | `<StripeCheckout origin="checkout_form">` |
+   | `useCheckout().submit()` | `submit({ origin: "checkout_form" })` |
+   | custom store checkout the page shows itself | `useCustomCheckout().create(product, { origin })` |
+   | a custom button whose handler you can't change | `data-origin="sticky_footer"` on it or an ancestor |
+
+   Every purchase then posts `sw_purchase_start` and one of
+   `sw_purchase_complete`, `sw_purchase_abandon` or `sw_purchase_fail` as
+   custom placements the SDK already tracks (iOS and Android alike, and on
+   to the app's analytics through `handleSuperwallEvent`), with the params
+   `origin`, `origin_source` (`explicit`, `framework`, `data_attribute`,
+   `button_text`, `route`), `product_id`, `route` (the current route
+   name) and `checkout` (`store`, `sheet`, `apple_pay`, `hosted`,
+   `elements`, `teleport`, `teleport_in_app_fallback`,
+   `teleport_hand_off`, `custom_store`); plus `opened_by` when a purchase
+   came off a teleport, `abandon_reason` on a teleport's abandon, and
+   `reason` on a failure. A custom store product bought through
+   `purchase()` posts none. Without an explicit origin the framework
+   takes, in order, the nearest `data-origin` of the element tapped in the
+   last second, the tapped button's text or `aria-label`, then the route.
+   Button text changes with every locale and copy test and may carry what
+   the label shows, so always set the origin explicitly; the fallbacks are
+   a safety net. superwall names its own buttons for you
+   (`express_checkout` for a wallet in a `<StripeCheckout>` express row,
+   and the teleport waiting screen's in the `teleport` skill). The `sw_`
+   prefix is superwall's: never name a custom placement, a campaign
+   trigger or an origin `sw_…`. `origin` needs superwall 2.10.0 or newer;
+   on an older version a `data-origin` attribute is harmless and does
+   nothing, and the `origin` option is a type error, so check the
+   project's version before writing it.
 
    **Why a payment failed.** A failed Stripe purchase resolves
    `{ status: "failed", product, failure }`, and `usePurchase().failure`
@@ -269,7 +310,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
    const { purchase, failure } = usePurchase({
      onFailure: (failed) => track("payment_failed", { reason: failed.reason }),
    });
-   const result = await purchase("annual");
+   const result = await purchase("annual", { origin: "plan_picker" });
    if (result.status === "failed" && "failure" in result && result.failure)
      setNotice(t(`failure.${result.failure.reason}`)); // one string per reason, unknown included
    ```
@@ -368,9 +409,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
      if (applePay.available) prefetch(reference, { checkout: "applePay" });
    }, [applePay.available, prefetch, reference]);
    return applePay.product.status === "ready" ? (
-     <button onClick={() => purchase(reference, { checkout: "applePay" })}>Apple Pay</button>
+     <button onClick={() => purchase(reference, { checkout: "applePay", origin: "apple_pay_cta" })}>Apple Pay</button>
    ) : (
-     <button onClick={() => purchase(reference, { checkout: "sheet" })}>Pay with card</button>
+     <button onClick={() => purchase(reference, { checkout: "sheet", origin: "card_cta" })}>Pay with card</button>
    );
    ```
 3. **Entry animations key off `paywall_open`, never mount** — the SDK
@@ -630,7 +671,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
 
     ```tsx
     const { returnToApp } = useTeleport();
-    const result = await purchase("web");
+    const result = await purchase("web", { origin: "teleport_page_cta" });
     if (result.status === "completed") haptics.success();
     else if (result.status === "failed") setNotice(t("purchase.failed")); // say so, keep the button
     else {
@@ -671,7 +712,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     const back = useTeleport({ onReturnData: (data) => console.info("back from the page", data) });
     const failure = back.status === "waiting" ? back.failure : undefined;
     if (failure?.reason === "insufficient_funds" || failure?.reason === "card_declined") {
-      // show a store product (purchase("annual")) or Apple Pay; `unknown` says only that it failed
+      // show a store product (purchase("annual", { origin: "declined_fallback" })) or Apple Pay; `unknown` says only that it failed
     }
     ```
 
@@ -788,7 +829,20 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     locale is no tag. Never put per-locale images in neutral names like
     `assets/pager/1-de-v2.jpg`: each user then downloads every locale's
     images.
-20. **Any host the surface calls must be named in `allowedHosts`.** A
+20. **Import images and videos at full quality; the build sizes them.**
+    From the superwall release after 2.10.0, `build`, `push` and
+    `publish` scale and re-encode oversized images and videos in their
+    own format and print `Optimized N assets · before → after`
+    ([references/cli.md](references/cli.md#superwall-build)). Never
+    compress, resize or convert an asset by hand to save size; the one
+    exception is a large GIF, which the build leaves alone and warns
+    about, so convert it to MP4 or WebP. Video needs `ffmpeg` on the
+    machine that pushes: when a user's CI pushes a paywall with video,
+    install it there (`sudo apt-get install -y ffmpeg`), or push warns
+    `Couldn't optimize <file>: ffmpeg isn't installed. The original
+    ships.` Use `--skip-asset-optimization` only when the user asks to
+    ship assets byte-for-byte.
+21. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a
     customer's own API — saving quiz answers, capturing a lead, a custom
@@ -805,7 +859,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     all, so a local API works there unnamed and a missing host is only ever
     caught after deploy unless you write it up front (docs: `config`,
     `troubleshooting`).
-21. **Never require `localStorage` or `sessionStorage`.** In the Android
+22. **Never require `localStorage` or `sessionStorage`.** In the Android
     SDK's WebView both are `null`. They aren't `undefined`, so a `typeof`
     guard passes and the call throws. An unguarded read in a render or an
     effect unmounts the whole paywall and leaves a blank screen the user
@@ -814,7 +868,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     attribute (`useUserAttribute`), which the host persists. Use storage only for something optional, inside a
     `try`/`catch` that treats a failure as unset (docs: `troubleshooting`).
 
-22. **A checkout form of the paywall's own is `checkout: "elements"`,
+23. **A checkout form of the paywall's own is `checkout: "elements"`,
     built only from superwall's imports.** Read
     [references/elements-checkout.md](references/elements-checkout.md)
     before writing one. The CTA, the "due today" line and the failure
@@ -837,9 +891,9 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
       const { status, amounts } = useCheckout();
       const { purchase } = usePurchase();
       if (status === "unavailable")
-        return <button onClick={() => void purchase(product)}>{t("cta.subscribe")}</button>;
+        return <button onClick={() => void purchase(product, { origin: "checkout_form" })}>{t("cta.subscribe")}</button>;
       return (
-        <PurchaseButton>
+        <PurchaseButton origin="checkout_form">
           {status === "paying" ? t("cta.paying") : amounts?.trialDays ? t("cta.trial") : t("cta.subscribe")}
         </PurchaseButton>
       );
@@ -853,7 +907,7 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     </StripeCheckout>;
     ```
 
-23. **The Stripe sheet needs keys from the Superwall Stripe app.** The
+24. **The Stripe sheet needs keys from the Superwall Stripe app.** The
     sheet (`checkout: "sheet"`, the `applePay` fallback where Apple Pay is
     unavailable, and the card sheet on a Teleport page) only opens when
     the app's Stripe keys come from the
