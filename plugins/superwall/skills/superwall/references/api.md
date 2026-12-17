@@ -233,10 +233,19 @@ audience shows no paywall (holdout-only or disabled); read it before you move on
 ### StoreKit config
 
 ```bash
-superwall products storekit --project <id> [--out Superwall.storekit] --json
+superwall products storekit --project <id> [--out Superwall.storekit] [--consumable <identifier>]... --json
 ```
 
-`--json` answers `{ path, products, skipped: [{ id, identifier, reason }] }`:
+Superwall products have no consumable flag, so one-time products are written as
+NonConsumable. `--consumable <identifier>` (repeatable) writes that one-time
+product as `"type": "Consumable"` instead, so a coin or credit pack can be
+bought repeatedly in a local StoreKit test. An identifier that is a
+subscription, missing, priceless or not on the App Store stops the command with
+an error naming it, and no file is written. Older CLIs lack the flag: check
+`superwall products storekit --help` and `superwall upgrade` if it is missing.
+
+`--json` answers `{ path, products, skipped: [{ id, identifier, reason }], consumables }`:
+`consumables` lists the identifiers written as Consumable,
 `products` is how many were written, `id` is the Superwall product id, and
 `reason` is `other_store`, `no_price` or `no_identifier`. Price a `no_price`
 product with
