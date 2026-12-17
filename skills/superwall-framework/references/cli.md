@@ -298,7 +298,8 @@ Builds paywalls into the single-file HTML document a push would version and
 stops: no network, no login. Writes
 `superwall/.superwall/build/<kind>/<id>/[<platform>/]index.html`; `--id`,
 `--platform <ios|android|web>` (repeatable or comma-separated; without it,
-one platform-neutral document), `--out <dir>`, `--json` (`{ "builds": [{
+one platform-neutral document), `--out <dir>`, `--skip-asset-optimization`
+(below), `--json` (`{ "builds": [{
 kind, id, platform, file, bytes, snapshotId }], "skipped": [{ kind, id,
 platform }] }`). Diagnostics warn, they do not block.
 
@@ -315,6 +316,35 @@ Assets over 32 kB are referenced from the app's asset host when the paywall
 is bound for that platform in `superwall.lock` — they are uploaded by
 `push`, so a new large asset is missing from a build until the next push —
 and inlined otherwise.
+
+From the superwall release after 2.10.0, `build`, `push` and `publish`
+shrink oversized media a paywall imports before it is inlined or hosted:
+
+- Images (`jpg`, `jpeg`, `png`, `webp`, `avif`) over 150 kB are scaled to fit
+  2880 px on the long side and re-encoded in the same format: JPEG at q85
+  with 4:4:4 chroma, PNG losslessly, WebP at q85, AVIF at q65.
+- Videos (`mp4`, `mov`, `m4v`, `webm`) over 1 MB are re-encoded with the
+  system `ffmpeg`, capped at 1920 px: H.264/AAC that starts playing before it fully
+  downloads, or VP9/Opus for `webm`. Audio is kept.
+- `gif`, `svg`, `ico`, audio, fonts, Lottie and Rive files are left alone. A
+  GIF over 150 kB gets a warning suggesting MP4 or WebP.
+
+The originals on disk are never touched, and file names, formats and imports
+(JS, `?url`, CSS `url()`) stay the same. A result less than 10% smaller is
+dropped and the original ships. Encoded copies cache in
+`superwall/.superwall/media/`, so repeat pushes and per-platform builds reuse
+them and get the same asset URLs; copies unused for 30 days are removed.
+`build` and `push` print one line when anything shrank:
+
+```
+Optimized 3 assets · 14.2 MB → 2.1 MB
+```
+
+When `sharp` or `ffmpeg` can't run, or an encode fails, the build warns with
+the file and the reason and ships the original, e.g. `Couldn't optimize
+paywalls/pro/assets/intro.mp4: ffmpeg isn't installed. The original ships.`
+`--skip-asset-optimization` on `build`, `push` or `publish` ships every image
+and video byte-for-byte as it is.
 
 From the superwall release after 2.8.3 the build also checks each dotted
 literal `t("a.b")` in a paywall's own folder against the default locale's
@@ -337,7 +367,8 @@ The hosted studio's chat runs this at the end of every turn for its preview.
 Builds every paywall, versions the changed ones, and leaves production
 alone. Re-running with nothing changed is a no-op. Flags: `--id <id>`
 (limit, repeatable), `--platform <p>` (repeatable or comma-separated; limits the platforms),
-`--rename <old>=<new>`, `-m <note>`, `--overwrite-source` (replaces only the
+`--rename <old>=<new>`, `-m <note>`, `--skip-asset-optimization` (ships
+images and videos as they are; [build](#superwall-build)), `--overwrite-source` (replaces only the
 pushed paywalls' source — below; `publish` takes it too), `--existing`
 (only paywalls and funnels already in `superwall.lock`; skips any it would
 create), `--source` (push
@@ -622,7 +653,7 @@ the paywall's name either: that follows `config.ts` on push ([above](#dashboard-
 ## `superwall publish`
 
 Push + promote in one step. Also warns about other paywalls that are
-pushed-but-not-live, so nothing ships half-forgotten.
+pushed-but-not-live, so nothing ships half-forgotten. Also takes `--skip-asset-optimization`.
 
 ## The studio link after shipping
 
@@ -766,6 +797,7 @@ esbuild fails the same way every time.
 | `You can open N projects - pass --app <id\|dashboard link> or --project <id>` | Add `--app <id\|dashboard link>` to the resource command |
 | `App <id> already has a paywall … that superwall.lock doesn't bind` | Ask the user whether it's this project's; if so add the printed line under `paywalls`, if not rename the directory |
 | Diagnostics block the push | The message names each stray file and where it belongs |
+| `Couldn't optimize <file>: ffmpeg isn't installed. The original ships.` | The push went through with the original video. Install ffmpeg where push runs (`brew install ffmpeg`; in CI `sudo apt-get install -y ffmpeg`) and push again; never compress the file by hand ([above](#superwall-build)) |
 | Rename ambiguity in CI | Add the printed `--rename old=new` |
 | `` `x` is still bound to … but no longer exists on disk `` | If the paywall is gone (ask the user if unsure), remove `x` from `superwall.lock` and run `superwall push --source`; the folder leaves the app's shared source ([above](#removing-a-paywall-or-funnel)). Restoring the directory keeps it instead |
 | A deleted paywall folder comes back on every `superwall pull` | Its folder is still in the app's shared source: remove its `superwall.lock` entry and run `superwall push --source` from a pulled checkout ([above](#removing-a-paywall-or-funnel)) |
