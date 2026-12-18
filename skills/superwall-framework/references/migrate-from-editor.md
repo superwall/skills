@@ -172,7 +172,6 @@ Put them in the surface's `app/theme.css`:
 
 ```css
 :root[data-sw-cutout="strip"] {
-  /* Black only: */ background-color: #000 !important;
   --sw-inset-top: 0px;
   --sw-inset-right: 0px;
   --sw-inset-left: 0px;
@@ -182,22 +181,34 @@ Put them in the surface's `app/theme.css`:
   inset: var(--sw-safe-area-inset-top) var(--sw-safe-area-inset-right) 0 var(--sw-safe-area-inset-left);
   margin: 0;
   overflow: hidden;
-  /* Black only, from MIGRATION.md's Background line: */
+}
+:root[data-sw-cutout="strip"] [data-sw-root] {
+  min-height: calc(100dvh - var(--sw-safe-area-inset-top));
+}
+```
+
+Black adds these rules on top, with the colours from `MIGRATION.md`'s
+Background line (the dark rule only when it gives a dark one):
+
+```css
+:root[data-sw-cutout="strip"] {
+  background-color: #000 !important;
+}
+:root[data-sw-cutout="strip"] body {
   background-color: <light background>;
   border-top-left-radius: min(20px, (var(--sw-safe-area-inset-top) + var(--sw-safe-area-inset-left)) * 100);
   border-top-right-radius: min(20px, (var(--sw-safe-area-inset-top) + var(--sw-safe-area-inset-right)) * 100);
   border-bottom-right-radius: min(20px, var(--sw-safe-area-inset-right) * 100);
   border-bottom-left-radius: min(20px, var(--sw-safe-area-inset-left) * 100);
 }
-/* Black with a dark background: */
-:root.dark[data-sw-cutout="strip"] body { background-color: <dark background>; }
-:root[data-sw-cutout="strip"] [data-sw-root] {
-  min-height: calc(100dvh - var(--sw-safe-area-inset-top));
+:root.dark[data-sw-cutout="strip"] body {
+  background-color: <dark background>;
 }
 ```
 
 - Fill needs no strip colour: `background` in `config.ts` already paints
-  `<html>`, which shows through the strip. Drop every "Black only" line.
+  `<html>`, which shows through the strip. Use the first block alone: the
+  corners stay square, as in the editor.
 - Black paints `<html>` black over that background (hence `!important`:
   the provider writes the background inline), gives `body` the paywall's
   background back, and rounds the corners that meet the strip at 20px.
