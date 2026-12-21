@@ -841,7 +841,10 @@ Docs beyond the framework (dashboard, SDKs, web checkout setup):
     install it there (`sudo apt-get install -y ffmpeg`), or push warns
     `Couldn't optimize <file>: ffmpeg isn't installed. The original
     ships.` Use `--skip-asset-optimization` only when the user asks to
-    ship assets byte-for-byte.
+    ship assets byte-for-byte. For hosted builds, declare a local TTF or
+    OTF in CSS with one URL per `@font-face` source. The build can add a
+    smaller WOFF2 source and retain the original as a fallback. Check
+    that the font license permits conversion and web embedding.
 21. **Any host the surface calls must be named in `allowedHosts`.** A
     published paywall is served under a Content-Security-Policy that
     permits Superwall and Stripe and nothing else, so a `fetch` to a
