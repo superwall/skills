@@ -131,7 +131,9 @@ signatures before writing them.
    light mode. Walk every page on an island phone, iPhone SE, a Pixel and
    an iPad, both schemes on your side, and fix what differs; each save
    reloads in place and keeps the page. Then ask the user to review it the
-   same way at that URL; that review is the gate.
+   same way at that URL; that review is the gate. When `MIGRATION.md`
+   names an iPhone Duo safe area, also open each Duo page it lists, as
+   [iPhone Duo safe area](#iphone-duo-safe-area) says.
 6. **Push, never promote.** `superwall push` creates a **new** dashboard
    paywall bound in `superwall.lock`; the original keeps serving. Tell the
    user how to switch: point the campaign's variant at the new paywall,
@@ -153,6 +155,79 @@ becomes `overlay: false`. `appLink` has no equivalent: the framework always
 tries the universal link, then the URL scheme. Fetch
 `curl -sL superwall.com/docs/framework/teleport.md`.
 
+## iPhone Duo safe area
+
+The editor's Settings › "iPhone Duo safe area" decides how a paywall meets
+the iPhone Duo's camera strip (on the right when closed or in landscape,
+on top when open in portrait). `config.ts` has no equivalent, so it is not
+carried over: `MIGRATION.md` names the mode (Fill with background, Black
+or Manual), the background colours it read, and the studio pages to check
+it on. Compare › Original draws the original exactly as the editor's Device
+preview does on the Duo presets, so port the mode until both panes match.
+
+**Fill with background and Black.** The paywall stops at the strip and the
+strip shows the background (Fill) or black (Black). Only the Duo gets
+`data-sw-cutout="strip"`, so these rules leave every other device alone.
+Put them in the surface's `app/theme.css`:
+
+```css
+:root[data-sw-cutout="strip"] {
+  --sw-inset-top: 0px;
+  --sw-inset-right: 0px;
+  --sw-inset-left: 0px;
+}
+:root[data-sw-cutout="strip"] body {
+  position: fixed;
+  inset: var(--sw-safe-area-inset-top) var(--sw-safe-area-inset-right) 0 var(--sw-safe-area-inset-left);
+  margin: 0;
+  overflow: hidden;
+}
+:root[data-sw-cutout="strip"] [data-sw-root] {
+  min-height: calc(100dvh - var(--sw-safe-area-inset-top));
+}
+```
+
+Black adds these rules on top, with the colours from `MIGRATION.md`'s
+Background line (the dark rule only when it gives a dark one):
+
+```css
+:root[data-sw-cutout="strip"] {
+  background-color: #000 !important;
+}
+:root[data-sw-cutout="strip"] body {
+  background-color: <light background>;
+  border-top-left-radius: min(20px, (var(--sw-safe-area-inset-top) + var(--sw-safe-area-inset-left)) * 100);
+  border-top-right-radius: min(20px, (var(--sw-safe-area-inset-top) + var(--sw-safe-area-inset-right)) * 100);
+  border-bottom-right-radius: min(20px, var(--sw-safe-area-inset-right) * 100);
+  border-bottom-left-radius: min(20px, var(--sw-safe-area-inset-left) * 100);
+}
+:root.dark[data-sw-cutout="strip"] body {
+  background-color: <dark background>;
+}
+```
+
+- Fill needs no strip colour: `background` in `config.ts` already paints
+  `<html>`, which shows through the strip. Use the first block alone: the
+  corners stay square, as in the editor.
+- Black paints `<html>` black over that background (hence `!important`:
+  the provider writes the background inline), gives `body` the paywall's
+  background back, and rounds the corners that meet the strip at 20px.
+- Reset `--sw-inset-*` on `:root`, not on `body`, so `--sw-page-inset-*`
+  drop the strip too; the box already clears it. The bottom stays
+  full-bleed and keeps its inset.
+- Sizes in `vw`, `vh` or `dvh` still measure the whole screen. On the Duo,
+  compute them from the box: `calc((100dvh - var(--sw-safe-area-inset-top)) * N / 100)`
+  for N`dvh`, and `calc((100vw - var(--sw-safe-area-inset-left) - var(--sw-safe-area-inset-right)) * N / 100)`
+  for N`vw`, under the same `:root[data-sw-cutout="strip"]` selector.
+
+**Manual.** The paywall draws under the strip and pads by `env()` itself.
+The framework's default `insets: "safe-area"` already pads `[data-sw-root]`
+by the strip, so there is nothing to port; check it all the same.
+
+**Check every mode.** Open each studio page `MIGRATION.md` lists (one per
+Duo preset, Closed and Open, with Compare › Original picked), compare the
+two panes, then press **Rotate device** and compare landscape too.
+
 ## What does not migrate, and must be said
 
 - **The original cannot be converted in place.** A framework paywall is a
@@ -161,6 +236,9 @@ tries the universal link, then the URL scheme. Fetch
   to the paywall, and anything the editor computes
   from states the store carries but the pages never render. Name each one
   in the hand-off as "not carried over" rather than approximating it.
+- **The iPhone Duo safe area.** Fill with background and Black need the
+  CSS in [iPhone Duo safe area](#iphone-duo-safe-area); say in the
+  hand-off that it was ported by hand.
 - **Example prices.** The editor stores example `productVariables` per
   slot; the framework never invents prices. Guard every variable and
   design the unpriced state as the framework skill says.
