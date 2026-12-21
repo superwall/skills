@@ -326,7 +326,12 @@ shrink oversized media a paywall imports before it is inlined or hosted:
 - Videos (`mp4`, `mov`, `m4v`, `webm`) over 1 MB are re-encoded with the
   system `ffmpeg`, capped at 1920 px: H.264/AAC that starts playing before it fully
   downloads, or VP9/Opus for `webm`. Audio is kept.
-- `gif`, `svg`, `ico`, audio, fonts, Lottie and Rive files are left alone. A
+- For hosted builds, use one local `ttf` or `otf` URL per CSS `@font-face`
+  source. For files up to 16 MiB, the build adds WOFF2 when it saves at
+  least 10%. It keeps every glyph and the original URL as a fallback.
+  Inline builds, JavaScript imports, remote URLs, multiple URL choices and
+  `tech()` hints are unchanged. Existing snapshots need a new push and promotion.
+- `gif`, `svg`, `ico`, audio, WOFF and WOFF2 fonts, Lottie and Rive files are left alone. A
   GIF over 150 kB gets a warning suggesting MP4 or WebP.
 
 The originals on disk are never touched, and file names, formats and imports
@@ -343,8 +348,8 @@ Optimized 3 assets · 14.2 MB → 2.1 MB
 When `sharp` or `ffmpeg` can't run, or an encode fails, the build warns with
 the file and the reason and ships the original, e.g. `Couldn't optimize
 paywalls/pro/assets/intro.mp4: ffmpeg isn't installed. The original ships.`
-`--skip-asset-optimization` on `build`, `push` or `publish` ships every image
-and video byte-for-byte as it is.
+`--skip-asset-optimization` on `build`, `push` or `publish` keeps the original
+images, videos and fonts.
 
 From the superwall release after 2.8.3 the build also checks each dotted
 literal `t("a.b")` in a paywall's own folder against the default locale's
@@ -368,7 +373,7 @@ Builds every paywall, versions the changed ones, and leaves production
 alone. Re-running with nothing changed is a no-op. Flags: `--id <id>`
 (limit, repeatable), `--platform <p>` (repeatable or comma-separated; limits the platforms),
 `--rename <old>=<new>`, `-m <note>`, `--skip-asset-optimization` (ships
-images and videos as they are; [build](#superwall-build)), `--overwrite-source` (replaces only the
+images, videos and fonts as they are, see [build](#superwall-build)), `--overwrite-source` (replaces only the
 pushed paywalls' source — below; `publish` takes it too), `--existing`
 (only paywalls and funnels already in `superwall.lock`; skips any it would
 create), `--source` (push
